@@ -1,0 +1,3010 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dimensión Yokai — Bullet Heaven</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-primary: #07050f;
+      --bg-panel: rgba(18, 12, 34, 0.86);
+      --violet-glow: #c084fc;
+      --violet-core: #a855f7;
+      --violet-soft: #e9d5ff;
+      --border-violet: rgba(192, 132, 252, 0.35);
+    }
+
+    html.light-theme {
+      --bg-primary: #140f24;
+      --bg-panel: rgba(31, 22, 56, 0.9);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: radial-gradient(circle at 50% 35%, #1d1038 0%, var(--bg-primary) 70%);
+      color: #f5f3ff;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: 'Cinzel', Georgia, serif;
+    }
+
+    /* Animated Light-Violet Portal */
+    .portal-wrapper {
+      position: relative;
+      width: min(86vw, 430px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .portal-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      background: conic-gradient(
+        from 0deg,
+        rgba(233, 213, 255, 0.95),
+        rgba(168, 85, 247, 0.35),
+        rgba(192, 132, 252, 0.9),
+        rgba(88, 28, 135, 0.25),
+        rgba(233, 213, 255, 0.95)
+      );
+      animation: spinPortal 9s linear infinite;
+      filter: blur(2px);
+      box-shadow:
+        0 0 40px rgba(192, 132, 252, 0.55),
+        0 0 100px rgba(168, 85, 247, 0.35),
+        inset 0 0 40px rgba(233, 213, 255, 0.45);
+    }
+
+    .portal-ring-inner {
+      position: absolute;
+      inset: 10%;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 50% 50%,
+        rgba(233, 213, 255, 0.28) 0%,
+        rgba(126, 34, 206, 0.65) 45%,
+        rgba(15, 7, 30, 0.97) 85%
+      );
+      border: 1px solid rgba(233, 213, 255, 0.55);
+      animation: pulsePortal 3.6s ease-in-out infinite alternate;
+    }
+
+    .portal-kanji {
+      position: absolute;
+      inset: 4%;
+      border-radius: 9999px;
+      border: 1px dashed rgba(216, 180, 254, 0.45);
+      animation: spinPortalReverse 22s linear infinite;
+    }
+
+    @keyframes spinPortal {
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes spinPortalReverse {
+      to { transform: rotate(-360deg); }
+    }
+
+    @keyframes pulsePortal {
+      0% { transform: scale(0.97); box-shadow: inset 0 0 28px rgba(216, 180, 254, 0.35); }
+      100% { transform: scale(1.03); box-shadow: inset 0 0 65px rgba(233, 213, 255, 0.7); }
+    }
+
+    .portal-btn {
+      position: relative;
+      z-index: 10;
+      background: linear-gradient(135deg, rgba(233, 213, 255, 0.22), rgba(147, 51, 234, 0.48));
+      border: 1.5px solid rgba(233, 213, 255, 0.85);
+      box-shadow: 0 0 25px rgba(192, 132, 252, 0.7), inset 0 0 18px rgba(233, 213, 255, 0.35);
+      transition: transform 0.22s ease, box-shadow 0.22s ease, background 0.22s ease;
+    }
+
+    .portal-btn:hover {
+      transform: scale(1.06);
+      background: linear-gradient(135deg, rgba(243, 232, 255, 0.35), rgba(168, 85, 247, 0.72));
+      box-shadow: 0 0 42px rgba(216, 180, 254, 0.95), inset 0 0 24px rgba(255, 255, 255, 0.45);
+    }
+
+    .panel-glass {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-violet);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Horizontal Character Slider */
+    .char-track {
+      scroll-snap-type: x mandatory;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(192, 132, 252, 0.5) transparent;
+    }
+
+    .char-card {
+      scroll-snap-align: center;
+      flex: 0 0 min(88vw, 350px);
+      transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .char-card.selected {
+      border-color: #e9d5ff;
+      box-shadow: 0 0 30px rgba(192, 132, 252, 0.42);
+    }
+
+    /* Stacked Layered Carousel (Coverflow) */
+    .stacked-stage {
+      position: relative;
+      width: 100%;
+      min-height: 530px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 18px 0 44px;
+      touch-action: pan-y;
+    }
+
+    .stacked-card {
+      position: absolute;
+      width: min(94vw, 760px);
+      height: 445px;
+      border-radius: 28px;
+      transition:
+        transform 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.35s ease,
+        filter 0.35s ease,
+        box-shadow 0.35s ease,
+        border-color 0.35s ease;
+      will-change: transform, opacity;
+    }
+
+    .stacked-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 35;
+      width: 48px;
+      height: 64px;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(18, 12, 34, 0.72);
+      border: 1.5px solid rgba(216, 180, 254, 0.65);
+      color: #f3e8ff;
+      box-shadow: 0 0 24px rgba(192, 132, 252, 0.35);
+      backdrop-filter: blur(8px);
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .stacked-arrow:hover {
+      background: rgba(147, 51, 234, 0.55);
+      box-shadow: 0 0 32px rgba(233, 213, 255, 0.65);
+    }
+
+    .stacked-arrow.prev {
+      left: clamp(6px, calc(50% - 432px), 28px);
+    }
+
+    .stacked-arrow.next {
+      right: clamp(6px, calc(50% - 432px), 28px);
+    }
+
+    .stacked-dots {
+      position: absolute;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 35;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 9999px;
+      background: rgba(12, 7, 25, 0.72);
+      border: 1px solid rgba(192, 132, 252, 0.35);
+      backdrop-filter: blur(8px);
+    }
+
+    .stacked-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: rgba(216, 180, 254, 0.35);
+      transition: transform 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+
+    .stacked-dot.active {
+      transform: scale(1.28);
+      background: #f3e8ff;
+      box-shadow: 0 0 12px #d8b4fe;
+    }
+
+    /* Toast notification */
+    .toast-enter {
+      animation: toastSlide 0.28s ease-out forwards;
+    }
+
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    #gameCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Persistent Top Utility Bar (Portal & Hub) -->
+  <header id="topBar" class="w-full px-4 py-3 flex flex-wrap items-center justify-between gap-3 border-b border-purple-400/20 bg-black/40 backdrop-blur-md z-30">
+    <div class="flex items-center gap-3">
+      <button id="homeLogoBtn" class="font-display text-lg sm:text-xl font-bold tracking-wider text-purple-200 hover:text-white transition flex items-center gap-2">
+        <span class="inline-block w-3 h-3 rounded-full bg-purple-300 shadow-[0_0_12px_#d8b4fe]"></span>
+        DIMENSIÓN YOKAI
+      </button>
+      <span class="hidden md:inline-block text-xs uppercase tracking-widest text-purple-300/70 px-2 py-0.5 rounded-full border border-purple-400/25">
+        Ayakashi Bullet Heaven
+      </span>
+    </div>
+
+    <div class="flex items-center gap-2 sm:gap-3">
+      <!-- 3D Violet Crystal Counter Widget -->
+      <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-purple-950/70 border border-purple-300/40 shadow-[0_0_18px_rgba(192,132,252,0.25)]">
+        <div id="crystal3dContainer" class="w-7 h-7 shrink-0" aria-hidden="true"></div>
+        <div class="leading-tight">
+          <div class="text-[10px] uppercase tracking-wider text-purple-300/80">Cristales</div>
+          <div id="crystalBalance" class="text-sm font-bold text-purple-100 tabular-nums">0</div>
+        </div>
+      </div>
+
+      <button id="audioToggleBtn" class="px-3 py-2 rounded-xl text-xs font-medium bg-purple-900/50 hover:bg-purple-800/60 border border-purple-400/35 text-purple-100 transition">
+        SFX: ON
+      </button>
+      <button id="themeToggleBtn" class="px-3 py-2 rounded-xl text-xs font-medium bg-purple-900/50 hover:bg-purple-800/60 border border-purple-400/35 text-purple-100 transition">
+        Tema: Oscuro
+      </button>
+    </div>
+  </header>
+
+  <!-- VIEW 1: MAIN MENU (PORTAL ENTRY) -->
+  <main id="portalView" class="flex-1 relative flex flex-col items-center justify-center px-4 py-8 overflow-hidden">
+    <canvas id="portalParticlesCanvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+    <div class="relative z-10 flex flex-col items-center text-center">
+      <p class="text-xs sm:text-sm uppercase tracking-[0.35em] text-purple-300/85 mb-4">
+        Oleadas Infinitas • Folclore Japonés
+      </p>
+
+      <div class="portal-wrapper">
+        <div class="portal-ring"></div>
+        <div class="portal-kanji"></div>
+        <div class="portal-ring-inner"></div>
+
+        <div class="relative z-10 flex flex-col items-center justify-center px-6">
+          <div class="text-[11px] tracking-[0.3em] text-purple-200/80 mb-1">妖界次元</div>
+          <h1 class="font-display text-2xl sm:text-4xl font-black tracking-wide text-white drop-shadow-[0_0_20px_rgba(216,180,254,0.9)] mb-5">
+            DIMENSIÓN YOKAI
+          </h1>
+          <button id="enterDimensionBtn" class="portal-btn px-6 py-3.5 rounded-full font-display text-xs sm:text-sm font-bold tracking-[0.2em] text-white uppercase cursor-pointer">
+            ENTRAR A DIMENSIÓN
+          </button>
+        </div>
+      </div>
+
+      <p class="mt-6 max-w-md text-xs sm:text-sm text-purple-200/75">
+        Desbloquea espíritus del gremio, derrota hordas infinitas de yokai y conquista la oleada 100.
+      </p>
+    </div>
+  </main>
+
+  <!-- VIEW 2: HUB MENU (3 SECTIONS) -->
+  <section id="hubView" class="hidden flex-1 w-full max-w-7xl mx-auto px-4 py-6 flex flex-col gap-6">
+    <!-- Hub Header & Tabs -->
+    <div class="panel-glass rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+      <div>
+        <div class="flex items-center gap-2 text-xs uppercase tracking-widest text-purple-300">
+          <span>Santuario del Gremio</span>
+          <span>•</span>
+          <span id="hubSelectedName" class="text-purple-100 font-semibold">Amaterasu</span>
+        </div>
+        <h2 class="font-display text-2xl sm:text-3xl font-bold text-white mt-0.5">Preparación Dimensional</h2>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button data-tab="characters" class="hub-tab px-4 py-2.5 rounded-xl text-sm font-semibold bg-purple-600 text-white border border-purple-300/50 shadow-[0_0_16px_rgba(168,85,247,0.45)] transition">
+          1. Personajes Jugables
+        </button>
+        <button data-tab="bestiary" class="hub-tab px-4 py-2.5 rounded-xl text-sm font-semibold bg-purple-950/60 text-purple-200 border border-purple-400/25 hover:border-purple-300/50 transition">
+          2. Enemigos y Jefes
+        </button>
+        <button data-tab="achievements" class="hub-tab px-4 py-2.5 rounded-xl text-sm font-semibold bg-purple-950/60 text-purple-200 border border-purple-400/25 hover:border-purple-300/50 transition">
+          3. Logros y Medallas
+        </button>
+      </div>
+    </div>
+
+    <!-- SECTION 1: CHARACTERS SLIDER -->
+    <div id="tab-characters" class="hub-section flex flex-col gap-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm text-purple-200/80">
+          Usa las flechas laterales, teclas izq/der, arrastre o haz clic en las capas apiladas para explorar los espíritus.
+        </p>
+        <div id="carouselCounter" class="text-xs font-semibold uppercase tracking-widest text-purple-300 px-3 py-1.5 rounded-full bg-purple-950/70 border border-purple-400/30">
+          1 / 16
+        </div>
+      </div>
+
+      <div id="characterSlider" class="stacked-stage" role="region" aria-label="Carrusel de personajes jugables"></div>
+
+      <!-- Selected Character Launch Bar -->
+      <div class="panel-glass rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="text-xs uppercase tracking-widest text-purple-300">Espíritu Activo para la Incursión</div>
+          <div id="activeCharSummary" class="text-lg font-bold text-white">Amaterasu — Lanza Solar</div>
+          <div id="activeCharStats" class="text-xs text-purple-200/75">HP: 130 • Vel: 235 • Daño Base: 26 • Especial [Q/Espacio]: Solar Flare</div>
+        </div>
+        <div class="flex items-center gap-3">
+          <button id="bonusCrystalBtn" class="px-4 py-3 rounded-xl text-xs sm:text-sm font-semibold bg-purple-950/80 hover:bg-purple-900 border border-purple-300/40 text-purple-200 transition">
+            +50 Cristales (Prueba)
+          </button>
+          <button id="startRunBtn" class="px-6 py-3.5 rounded-xl font-display text-sm font-bold tracking-wider uppercase bg-gradient-to-r from-purple-500 to-fuchsia-500 hover:from-purple-400 hover:to-fuchsia-400 text-white shadow-[0_0_24px_rgba(192,132,252,0.65)] transition">
+            Iniciar Oleadas
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SECTION 2: ENEMIES & BOSSES -->
+    <div id="tab-bestiary" class="hub-section hidden flex-col gap-4">
+      <div class="panel-glass rounded-2xl p-4 text-sm text-purple-200/85">
+        Registro de entidades espirituales de la Dimensión Yokai. Los jefes aparecen cada 5 y 10 oleadas con mayor resistencia y recompensas de cristales.
+      </div>
+      <div id="bestiaryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </div>
+
+    <!-- SECTION 3: ACHIEVEMENTS & MEDALS -->
+    <div id="tab-achievements" class="hub-section hidden flex-col gap-4">
+      <div class="panel-glass rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-sm text-purple-200/85">
+          Completa hitos de oleadas, cacería de jefes y colección para reclamar cristales violeta adicionales.
+        </div>
+        <div id="achievementsSummary" class="text-sm font-bold text-purple-200">0 / 6 Desbloqueados</div>
+      </div>
+      <div id="achievementsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: GAMEPLAY CANVAS & HUD -->
+  <section id="gameView" class="hidden fixed inset-0 z-40 bg-[#05030b] flex flex-col">
+    <!-- Top HUD -->
+    <div class="pointer-events-none absolute top-0 inset-x-0 z-20 p-3 sm:p-4 flex flex-wrap items-start justify-between gap-3">
+      <div class="pointer-events-auto panel-glass rounded-2xl px-4 py-2.5 flex flex-col gap-2 min-w-[230px] sm:min-w-[290px]">
+        <div class="flex items-center justify-between text-xs font-semibold">
+          <span id="hudCharName" class="text-purple-200">Amaterasu</span>
+          <span id="hudLevel" class="text-fuchsia-300">Nv. 1</span>
+        </div>
+        <!-- HP Bar -->
+        <div>
+          <div class="flex justify-between text-[10px] text-rose-200/90 mb-0.5">
+            <span>HP</span>
+            <span id="hudHpText">130 / 130</span>
+          </div>
+          <div class="h-2.5 rounded-full bg-black/70 overflow-hidden border border-rose-400/30">
+            <div id="hudHpBar" class="h-full bg-gradient-to-r from-rose-500 to-pink-400 w-full transition-all duration-150"></div>
+          </div>
+        </div>
+        <!-- XP Bar -->
+        <div>
+          <div class="flex justify-between text-[10px] text-purple-200/90 mb-0.5">
+            <span>EXP</span>
+            <span id="hudXpText">0 / 25</span>
+          </div>
+          <div class="h-2 rounded-full bg-black/70 overflow-hidden border border-purple-400/30">
+            <div id="hudXpBar" class="h-full bg-gradient-to-r from-purple-500 to-violet-300 w-0 transition-all duration-150"></div>
+          </div>
+        </div>
+        <!-- Special Meter -->
+        <div>
+          <div class="flex justify-between text-[10px] text-amber-200/90 mb-0.5">
+            <span>ESPECIAL [Q / ESPACIO]</span>
+            <span id="hudSpecialText">0%</span>
+          </div>
+          <div class="h-2 rounded-full bg-black/70 overflow-hidden border border-amber-300/30">
+            <div id="hudSpecialBar" class="h-full bg-gradient-to-r from-amber-400 to-fuchsia-300 w-0 transition-all duration-150"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pointer-events-auto flex flex-wrap items-center gap-2">
+        <div class="panel-glass rounded-xl px-3.5 py-2 text-xs sm:text-sm font-bold flex items-center gap-4">
+          <span class="text-purple-200">Oleada <span id="hudWave" class="text-white">1</span></span>
+          <span class="text-fuchsia-300">Bajas <span id="hudKills" class="text-white">0</span></span>
+          <span class="text-violet-200">◆ <span id="hudCrystals" class="text-white">0</span></span>
+        </div>
+        <button id="specialBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-500/25 border border-amber-300/60 text-amber-100 hover:bg-amber-500/40 transition">
+          Especial
+        </button>
+        <button id="pauseBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-purple-900/70 border border-purple-300/40 text-white hover:bg-purple-800 transition">
+          Pausa
+        </button>
+        <button id="exitRunBtn" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-950/70 border border-rose-400/40 text-rose-100 hover:bg-rose-900 transition">
+          Santuario
+        </button>
+      </div>
+    </div>
+
+    <!-- Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Touch Virtual Joystick Hint (Mobile) -->
+    <div id="touchPad" class="md:hidden fixed bottom-5 left-5 z-20 w-28 h-28 rounded-full border border-purple-300/35 bg-purple-950/35 backdrop-blur-sm flex items-center justify-center">
+      <div id="touchKnob" class="w-11 h-11 rounded-full bg-purple-300/60 shadow-[0_0_16px_#d8b4fe]"></div>
+    </div>
+
+    <!-- Level Up Modal -->
+    <div id="levelUpModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="panel-glass rounded-3xl max-w-2xl w-full p-6 border-purple-300/60">
+        <div class="text-center mb-5">
+          <div class="text-xs uppercase tracking-[0.25em] text-purple-300">Ascensión Espiritual</div>
+          <h3 class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">Elige una Mejora</h3>
+        </div>
+        <div id="upgradeCards" class="grid grid-cols-1 sm:grid-cols-3 gap-3"></div>
+      </div>
+    </div>
+
+    <!-- Pause / Game Over Modal -->
+    <div id="runOverlayModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="panel-glass rounded-3xl max-w-md w-full p-6 text-center border-purple-300/60">
+        <div id="overlayTag" class="text-xs uppercase tracking-[0.25em] text-purple-300">Pausa</div>
+        <h3 id="overlayTitle" class="font-display text-3xl font-bold text-white mt-1">Incursión Detenida</h3>
+        <p id="overlayDesc" class="text-sm text-purple-200/80 mt-2"></p>
+        <div id="overlayStats" class="grid grid-cols-3 gap-2 my-5 text-xs"></div>
+        <div class="flex flex-col sm:flex-row gap-2.5 justify-center">
+          <button id="resumeRunBtn" class="px-5 py-3 rounded-xl font-bold bg-purple-600 hover:bg-purple-500 text-white transition">Continuar</button>
+          <button id="restartRunBtn" class="px-5 py-3 rounded-xl font-bold bg-fuchsia-700 hover:bg-fuchsia-600 text-white transition">Reintentar</button>
+          <button id="overlayHubBtn" class="px-5 py-3 rounded-xl font-bold bg-slate-800 hover:bg-slate-700 text-purple-100 transition">Ir al Hub</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================
+      // 1. DATA DEFINITIONS (CHARACTERS, BESTIARY, ACHIEVEMENTS)
+      // =========================================================
+      const CHARACTERS = [
+        {
+          id: 'amaterasu',
+          name: 'Amaterasu',
+          file: 'amaterasu.png',
+          weapon: 'Lanza Solar',
+          specialName: 'Solar Flare',
+          color: '#fb7185',
+          accent: '#f59e0b',
+          cost: 0,
+          hp: 130,
+          speed: 235,
+          damage: 26,
+          fireRate: 0.42,
+          projectiles: 2,
+          desc: 'La diosa del sol, la más grande de todas las deidades japonesas. Una vez se escondió dentro de una cueva, privando de luz a todo el mundo.'
+        },
+        {
+          id: 'blue_book',
+          name: 'Tomo Azul',
+          file: 'blue_book.png',
+          weapon: 'Tormenta de Tinta',
+          specialName: 'Grimorio de Escarcha',
+          color: '#38bdf8',
+          accent: '#818cf8',
+          cost: 120,
+          hp: 115,
+          speed: 225,
+          damage: 24,
+          fireRate: 0.36,
+          projectiles: 3,
+          desc: 'El espíritu de un libro rebosante de información sobre ciencias naturales y el futuro de nuestro planeta. Conoce todo sobre las leyes que rigen el universo, algo que usa de vez en cuando para desatar hechizos verdaderamente asombrosos. Por suerte, la mayor parte del tiempo solo parece interesada en gastar bromas.'
+        },
+        {
+          id: 'charis',
+          name: 'Charis',
+          file: 'charis.png',
+          weapon: 'Espinas Reales',
+          specialName: 'Vals de Rosas Violeta',
+          color: '#c084fc',
+          accent: '#a855f7',
+          cost: 180,
+          hp: 125,
+          speed: 240,
+          damage: 28,
+          fireRate: 0.4,
+          projectiles: 2,
+          desc: 'La diosa de la belleza, la atracción y la creatividad. Ha sido líder en el mundo de la moda desde la antigüedad y cada año celebra su evento predilecto, la "Colección Espiritual". Muchos harían lo que fuera por una carrera así... pero en realidad le encantan las cosas tiernas. Es una chica amable que nunca tiene suficiente ternura.'
+        },
+        {
+          id: 'dark_night_dress',
+          name: 'Bruja del Ocaso',
+          file: 'dark_night_dress.png',
+          weapon: 'Orbes Abisales',
+          specialName: 'Eclipse de Medianoche',
+          color: '#a78bfa',
+          accent: '#4c1d95',
+          cost: 240,
+          hp: 120,
+          speed: 230,
+          damage: 32,
+          fireRate: 0.46,
+          projectiles: 2,
+          desc: 'Una pequeña bruja cautivadora con encantos hechizantes. Afirma que solo puede salir de noche y que la luz del día no le sienta bien. En realidad, adquirió una mala rutina: en las fiestas de Halloween suele beber demasiado y termina desmayándose.'
+        },
+        {
+          id: 'leviathan',
+          name: 'Leviathan Idol',
+          file: 'leviathan.png',
+          weapon: 'Ondas Sónicas',
+          specialName: 'Eco de Sirena',
+          color: '#22d3ee',
+          accent: '#3b82f6',
+          cost: 300,
+          hp: 135,
+          speed: 255,
+          damage: 25,
+          fireRate: 0.32,
+          projectiles: 3,
+          desc: 'La mayor estrella del pop en el mundo de los espíritus por un amplio margen. Se dice que comparte linaje con dragones de leyenda. Al principio pertenecía a un grupo, pero su abrumadora popularidad la llevó a debutar como solista con gran éxito. Lo da todo para hacer felices a sus fans y no defraudar a nadie.'
+        },
+        {
+          id: 'leviathan_og',
+          name: 'Leviathan Marea',
+          file: 'leviathan_og.png',
+          weapon: 'Vortex Oceánico',
+          specialName: 'Marea Abisal',
+          color: '#67e8f9',
+          accent: '#0284c7',
+          cost: 360,
+          hp: 155,
+          speed: 220,
+          damage: 30,
+          fireRate: 0.44,
+          projectiles: 3,
+          desc: 'La mayor estrella del pop en el mundo de los espíritus por un amplio margen. Se dice que comparte linaje con dragones de leyenda. Al principio pertenecía a un grupo, pero su abrumadora popularidad la llevó a debutar como solista con gran éxito. Lo da todo para hacer felices a sus fans y no defraudar a nadie.'
+        },
+        {
+          id: 'liebre_lunar',
+          name: 'Liebre Lunar',
+          file: 'liebre_lunar.png',
+          weapon: 'Cuchillas de Jade',
+          specialName: 'Salto Astral',
+          color: '#e879f9',
+          accent: '#f472b6',
+          cost: 420,
+          hp: 118,
+          speed: 295,
+          damage: 29,
+          fireRate: 0.29,
+          projectiles: 2,
+          desc: 'La secuestradora de Kaguya Hime y creadora de la Torre de la Luna Brumosa. Al parecer, solo secuestró a Kaguya Hime porque quería una compañera de juegos. Es una buscadora de atención incorregible; este fantasma molesto simplemente no sabe cuándo parar.'
+        },
+        {
+          id: 'lilith',
+          name: 'Lilith',
+          file: 'lilith.png',
+          weapon: 'Llamarada Infernal',
+          specialName: 'Cadena Carmesí',
+          color: '#f43f5e',
+          accent: '#e11d48',
+          cost: 500,
+          hp: 145,
+          speed: 245,
+          damage: 36,
+          fireRate: 0.38,
+          projectiles: 3,
+          desc: 'Un demonio nocturno que cautiva a sus víctimas con su belleza y encanto antes de robarles el alma. Aún no ha encontrado el amor verdadero.'
+        },
+        {
+          id: 'lo',
+          name: 'Lo',
+          file: 'lo.png',
+          weapon: 'Lluvia Celestial',
+          specialName: 'Laurel Áureo',
+          color: '#fde047',
+          accent: '#34d399',
+          cost: 600,
+          hp: 160,
+          speed: 235,
+          damage: 33,
+          fireRate: 0.4,
+          projectiles: 4,
+          desc: 'Una ninfa que vagó por el mundo tras ser convertida cruelmente en una ternera por Zeus. A pesar de lograr recuperar su forma humana, conserva algunos modales de sus días como vaca joven.'
+        },
+        {
+          id: 'regulus',
+          name: 'Regulus',
+          file: 'regulus.png',
+          weapon: 'Constelación',
+          specialName: 'Corona Estelar',
+          color: '#93c5fd',
+          accent: '#c084fc',
+          cost: 750,
+          hp: 150,
+          speed: 260,
+          damage: 40,
+          fireRate: 0.34,
+          projectiles: 4,
+          desc: 'La confidente más leal de Leo. Es modesta, elegante y grácil, pero demuestra una gran diligencia en todo lo que hace. Es una estrella de grandeza deslumbrante que atrae mucha admiración; sin importar qué maldades haya en el corazón de alguien, todas se derriten ante ella.'
+        },
+        {
+          id: 'shuten_doji',
+          name: 'Shuten-Doji',
+          file: 'shuten_doji.png',
+          weapon: 'Katana Carmesí',
+          specialName: 'Festín del Monte Ooe',
+          color: '#fb7185',
+          accent: '#dc2626',
+          cost: 850,
+          hp: 170,
+          speed: 245,
+          damage: 44,
+          fireRate: 0.36,
+          projectiles: 4,
+          desc: 'El demonio más poderoso de Japón, que vive en el monte Oeyama de la antigua provincia de Tanba, gobernando a cientos de demonios y sembrando el terror en la ciudad vecina. Le encanta beber, pero aún más le gusta Ibaraki-Doji; últimamente también le ha tomado gusto al parfait. Tiene un aire regio e imperturbable, y siente que su alto cargo hace vergonzoso mostrar sus verdaderos sentimientos.'
+        },
+        {
+          id: 'sucubbus_evo',
+          name: 'Súcubo Evolucionada',
+          file: 'sucubbus_evo.png',
+          weapon: 'Látigos de Sombra',
+          specialName: 'Danza del Abismo',
+          color: '#f43f5e',
+          accent: '#7e22ce',
+          cost: 950,
+          hp: 140,
+          speed: 280,
+          damage: 42,
+          fireRate: 0.3,
+          projectiles: 4,
+          desc: 'Un demonio de los sueños que entra en la mente de las personas y drena su fuerza vital. Sin embargo, últimamente se ha obsesionado con cierto agente y ha empezado a tener sueños propios: ahora prefiere pasar la noche jugando en vez de dormir, y el jugador luce bastante cansado por ello.'
+        },
+        {
+          id: 'taurus',
+          name: 'Taurus',
+          file: 'taurus.png',
+          weapon: 'Guadaña de Acero',
+          specialName: 'Embestida Titánica',
+          color: '#e2e8f0',
+          accent: '#eab308',
+          cost: 1050,
+          hp: 195,
+          speed: 230,
+          damage: 48,
+          fireRate: 0.42,
+          projectiles: 3,
+          desc: 'Uno de los doce espíritus celestiales que gobiernan el mundo de las constelaciones. Una general temible que comanda su ejército con puño de hierro, dejando un rastro de destrucción a su paso. La expresión torcida de deleite al blandir su espada infunde terror, y su temperamento violento se aviva con el miedo y la sangre de sus enemigos.'
+        },
+        {
+          id: 'water_mistress',
+          name: 'Señora del Agua',
+          file: 'water_mistress.png',
+          weapon: 'Llamas de Zafiro',
+          specialName: 'Marea de Espíritus',
+          color: '#38bdf8',
+          accent: '#6366f1',
+          cost: 1150,
+          hp: 165,
+          speed: 250,
+          damage: 45,
+          fireRate: 0.35,
+          projectiles: 4,
+          desc: 'Un espíritu acuático que hace brotar agua usando pergaminos y marcadores. A diferencia de su hermana, la Señora del Fuego, el secreto de su popularidad es su bondad envolvente. Tal como el agua misma, es suave y condescendiente en su trato hacia Mira.'
+        },
+        {
+          id: 'monoceros',
+          name: 'Monoceros',
+          file: 'monoceros.png',
+          weapon: 'Lanza Astral',
+          specialName: 'Carga del Unicornio',
+          color: '#60a5fa',
+          accent: '#facc15',
+          cost: 1300,
+          hp: 175,
+          speed: 275,
+          damage: 49,
+          fireRate: 0.33,
+          projectiles: 4,
+          desc: 'Una soldado con un escudo diseñado tanto para atacar como para defender. Cumple principalmente funciones de escolta para Géminis: se dice que mientras permanezca cerca, ningún mal les ocurrirá. En sus días libres suele arrasar con arreglos florales en florerías para decorar su apartamento.'
+        },
+        {
+          id: 'yamata_no_ororchi',
+          name: 'Yamata no Orochi',
+          file: 'yamata_no_ororchi.png',
+          weapon: 'Ocho Katanas',
+          specialName: 'Diluvio de Espadas',
+          color: '#f472b6',
+          accent: '#be123c',
+          cost: 1800,
+          hp: 220,
+          speed: 260,
+          damage: 60,
+          fireRate: 0.32,
+          projectiles: 6,
+          desc: 'El espíritu de una serpiente maligna que sumió a Japón en el terror durante las eras legendarias. Posee la insólita habilidad de crear espadas dentro de su cuerpo, de la más alta calidad conocida. Aunque tiene fama de dar miedo, es bastante encantadora al conocerla; le gusta leer manga sobre dragones.'
+        }
+      ];
+
+      const BESTIARY = [
+        {
+          id: 'chochin',
+          name: 'Chochin-Obake',
+          tier: 'Común',
+          hpBase: 32,
+          color: '#fb923c',
+          lore: 'Linterna de papel poseída que flota en grupos errantes para guiar a los viajeros hacia emboscadas.'
+        },
+        {
+          id: 'kappa',
+          name: 'Kappa',
+          tier: 'Ágil',
+          hpBase: 55,
+          color: '#2dd4bf',
+          lore: 'Espíritu fluvial de caparazón esmeralda que acelera en enjambres alrededor de los santuarios.'
+        },
+        {
+          id: 'kitsune',
+          name: 'Kitsune Phantom',
+          tier: 'Élite',
+          hpBase: 95,
+          color: '#e879f9',
+          lore: 'Zorro espectral de fuego fatuo que proyecta ilusiones violeta y castiga a quienes pierden el ritmo.'
+        },
+        {
+          id: 'kitsune_nine',
+          name: 'Kitsune Nueve Colas',
+          tier: 'Élite Mayor',
+          hpBase: 190,
+          color: '#f472b6',
+          lore: 'Zorro milenario de llamas celestes que gira en espiral y acosa con mayor velocidad en oleadas medias.'
+        },
+        {
+          id: 'kappa_elder',
+          name: 'Kappa Ancestral',
+          tier: 'Élite Acuático',
+          hpBase: 165,
+          color: '#34d399',
+          lore: 'Guardián de los ríos profundos con caparazón reforzado y plato de agua sagrada que resiste emboscadas.'
+        },
+        {
+          id: 'oni',
+          name: 'Oni Guardian',
+          tier: 'Mini-Jefe',
+          hpBase: 420,
+          color: '#f43f5e',
+          lore: 'Coloso acorazado de cuernos carmesí que irrumpe cada 5 oleadas con embestidas devastadoras.'
+        },
+        {
+          id: 'shuten',
+          name: 'Shuten-Doji',
+          tier: 'Jefe Mayor',
+          hpBase: 1100,
+          color: '#c084fc',
+          lore: 'Señor de los demonios del Monte Ooe; su risa resquebraja portales y libera anillos de energía.'
+        },
+        {
+          id: 'orochi',
+          name: 'Orochi Sovereign',
+          tier: 'Soberano',
+          hpBase: 2600,
+          color: '#f59e0b',
+          lore: 'Serpiente ancestral de ocho cabezas que domina las oleadas profundas de la Dimensión Yokai.'
+        },
+        {
+          id: 'mizunotomi',
+          name: 'Mizunotomi',
+          tier: 'Jefe Oleada 100',
+          hpBase: 9500,
+          color: '#ef4444',
+          lore: 'Hidra abisal de tres cabezas con cuernos carmesí y escamas nacaradas que custodia el umbral de la oleada 100.'
+        }
+      ];
+
+      const ACHIEVEMENTS = [
+        { id: 'wave_10', title: 'Oleada 10', desc: 'Alcanza la oleada 10 en una incursión.', reward: 80, shape: 'octa', color: 0xc084fc, check: (s) => s.maxWave >= 10, progress: (s) => Math.min(s.maxWave, 10) / 10 },
+        { id: 'wave_25', title: 'Oleada 25', desc: 'Sobrevive hasta la oleada 25.', reward: 180, shape: 'dodeca', color: 0x38bdf8, check: (s) => s.maxWave >= 25, progress: (s) => Math.min(s.maxWave, 25) / 25 },
+        { id: 'wave_50', title: 'Oleada 50', desc: 'Domina la grieta hasta la oleada 50.', reward: 400, shape: 'icosa', color: 0xf472b6, check: (s) => s.maxWave >= 50, progress: (s) => Math.min(s.maxWave, 50) / 50 },
+        { id: 'wave_100', title: 'Oleada 100', desc: 'Leyenda absoluta: alcanza la oleada 100.', reward: 1200, shape: 'torusKnot', color: 0xfde047, check: (s) => s.maxWave >= 100, progress: (s) => Math.min(s.maxWave, 100) / 100 },
+        { id: 'mizunotomi_slayer', title: 'Azote de Mizunotomi', desc: 'Medalla especial: derrota a Mizunotomi en la oleada 100.', reward: 2500, shape: 'torusKnot', color: 0xef4444, check: (s) => Boolean(s.mizunotomiDefeated), progress: (s) => (s.mizunotomiDefeated ? 1 : 0) },
+        { id: 'boss_hunter', title: 'Cazador de Jefes', desc: 'Derrota 10 jefes o mini-jefes yokai.', reward: 220, shape: 'cone', color: 0xf43f5e, check: (s) => s.bossesKilled >= 10, progress: (s) => Math.min(s.bossesKilled, 10) / 10 },
+        { id: 'boss_slayer_30', title: 'Exterminador de Oni', desc: 'Derrota 30 jefes o mini-jefes yokai.', reward: 550, shape: 'tetra', color: 0xfb923c, check: (s) => s.bossesKilled >= 30, progress: (s) => Math.min(s.bossesKilled, 30) / 30 },
+        { id: 'collector', title: 'Coleccionista Yokai', desc: 'Desbloquea al menos 8 personajes jugables.', reward: 350, shape: 'torus', color: 0xa855f7, check: (s) => s.unlockedChars.length >= 8, progress: (s) => Math.min(s.unlockedChars.length, 8) / 8 },
+        { id: 'guild_master', title: 'Maestro del Gremio', desc: 'Desbloquea los 16 personajes jugables.', reward: 950, shape: 'icosa', color: 0x34d399, check: (s) => s.unlockedChars.length >= 16, progress: (s) => Math.min(s.unlockedChars.length, 16) / 16 },
+        { id: 'crystal_hoarder', title: 'Arca Violeta', desc: 'Acumula al menos 2,000 cristales violeta.', reward: 300, shape: 'octa', color: 0xe879f9, check: (s) => s.crystals >= 2000, progress: (s) => Math.min(s.crystals, 2000) / 2000 }
+      ];
+
+      const UPGRADE_POOL = [
+        { id: 'multishot', title: 'Ráfaga Múltiple', desc: '+1 proyectil por disparo', apply: (p) => { p.projectiles += 1; } },
+        { id: 'damage', title: 'Filo Espiritual', desc: '+25% daño de armas', apply: (p) => { p.damageMult += 0.25; } },
+        { id: 'firerate', title: 'Cadencia de Ritual', desc: '+20% velocidad de disparo', apply: (p) => { p.fireRateMult *= 0.82; } },
+        { id: 'orbit', title: 'Ofudas Orbitantes', desc: '+1 talismán giratorio protector', apply: (p) => { p.orbitCount += 1; } },
+        { id: 'lightning', title: 'Rayo de Talismanes', desc: 'Descargas eléctricas periódicas', apply: (p) => { p.lightningLevel += 1; } },
+        { id: 'speed', title: 'Paso del Viento', desc: '+14% velocidad de movimiento', apply: (p) => { p.speedMult += 0.14; } },
+        { id: 'magnet', title: 'Imán de Almas', desc: '+45% rango de recolección EXP', apply: (p) => { p.magnetRadius *= 1.45; } },
+        { id: 'heal', title: 'Agua de Santuario', desc: 'Restaura 45 HP y +15 HP máx.', apply: (p) => { p.maxHp += 15; p.hp = Math.min(p.maxHp, p.hp + 45); } }
+      ];
+
+      // =========================================================
+      // 2. PERSISTENT STATE & WEB AUDIO SYNTH
+      // =========================================================
+      const STORAGE_KEY = 'dimension_yokai_save_v1';
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            return {
+              crystals: 220,
+              unlockedChars: ['amaterasu'],
+              selectedCharId: 'amaterasu',
+              maxWave: 0,
+              bossesKilled: 0,
+              claimedAchievements: [],
+              sfxEnabled: true,
+              darkMode: true
+            };
+          }
+          const parsed = JSON.parse(raw);
+          const unlockedChars = Array.isArray(parsed.unlockedChars) && parsed.unlockedChars.length
+            ? parsed.unlockedChars.filter((id) => id !== 'regulus_2')
+            : ['amaterasu'];
+          if (!unlockedChars.includes('amaterasu')) unlockedChars.unshift('amaterasu');
+          const selectedCharId = parsed.selectedCharId && parsed.selectedCharId !== 'regulus_2'
+            ? parsed.selectedCharId
+            : 'amaterasu';
+          return {
+            crystals: Number.isFinite(parsed.crystals) ? parsed.crystals : 220,
+            unlockedChars,
+            selectedCharId,
+            maxWave: parsed.maxWave || 0,
+            bossesKilled: parsed.bossesKilled || 0,
+            claimedAchievements: Array.isArray(parsed.claimedAchievements) ? parsed.claimedAchievements : [],
+            sfxEnabled: parsed.sfxEnabled !== false,
+            darkMode: parsed.darkMode !== false
+          };
+        } catch (err) {
+          console.error('Error loading save:', err);
+          return {
+            crystals: 220,
+            unlockedChars: ['amaterasu'],
+            selectedCharId: 'amaterasu',
+            maxWave: 0,
+            bossesKilled: 0,
+            mizunotomiDefeated: false,
+            claimedAchievements: [],
+            sfxEnabled: true,
+            darkMode: true
+          };
+        }
+      }
+
+      const state = loadState();
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          console.error('Error saving state:', err);
+        }
+      }
+
+      const AudioEngine = {
+        ctx: null,
+        ensure() {
+          if (!state.sfxEnabled) return null;
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) this.ctx = new AudioCtx();
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          return this.ctx;
+        },
+        play(type) {
+          const ctx = this.ensure();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+
+          if (type === 'portal') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(220, now);
+            osc.frequency.exponentialRampToValueAtTime(660, now + 0.45);
+            gain.gain.setValueAtTime(0.08, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+            osc.start(now);
+            osc.stop(now + 0.52);
+          } else if (type === 'shoot') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(520, now);
+            osc.frequency.exponentialRampToValueAtTime(210, now + 0.07);
+            gain.gain.setValueAtTime(0.03, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+            osc.start(now);
+            osc.stop(now + 0.085);
+          } else if (type === 'xp') {
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(740, now);
+            osc.frequency.exponentialRampToValueAtTime(1120, now + 0.09);
+            gain.gain.setValueAtTime(0.04, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.11);
+          } else if (type === 'special') {
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(160, now);
+            osc.frequency.exponentialRampToValueAtTime(880, now + 0.35);
+            gain.gain.setValueAtTime(0.09, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+            osc.start(now);
+            osc.stop(now + 0.46);
+          } else if (type === 'unlock') {
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(660, now + 0.09);
+            osc.frequency.setValueAtTime(880, now + 0.18);
+            gain.gain.setValueAtTime(0.07, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+            osc.start(now);
+            osc.stop(now + 0.4);
+          }
+        }
+      };
+
+      function showToast(msg) {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'toast-enter panel-glass px-4 py-2.5 rounded-xl text-xs sm:text-sm text-purple-100 border-purple-300/60';
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2400);
+      }
+
+      // =========================================================
+      // 3. THREE.JS 3D VIOLET CRYSTAL WIDGET
+      // =========================================================
+      function init3DCrystal() {
+        const host = document.getElementById('crystal3dContainer');
+        if (!host || !window.THREE) return;
+        try {
+          const scene = new THREE.Scene();
+          const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
+          camera.position.z = 3.2;
+
+          const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+          renderer.setSize(28, 28);
+          renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+          host.appendChild(renderer.domElement);
+
+          const geo = new THREE.OctahedronGeometry(1.05, 0);
+          geo.scale(0.82, 1.32, 0.82);
+          const mat = new THREE.MeshStandardMaterial({
+            color: 0xe9d5ff,
+            emissive: 0xa855f7,
+            emissiveIntensity: 1.15,
+            roughness: 0.12,
+            metalness: 0.55
+          });
+          const mesh = new THREE.Mesh(geo, mat);
+          scene.add(mesh);
+
+          const light = new THREE.PointLight(0xf3e8ff, 3.2, 12);
+          light.position.set(2, 3, 4);
+          scene.add(light);
+          scene.add(new THREE.AmbientLight(0xd8b4fe, 1.35));
+
+          function animateCrystal() {
+            requestAnimationFrame(animateCrystal);
+            mesh.rotation.y += 0.032;
+            mesh.rotation.x = Math.sin(performance.now() * 0.002) * 0.18;
+            renderer.render(scene, camera);
+          }
+          animateCrystal();
+        } catch (err) {
+          host.innerHTML = '<span class="text-purple-300 text-lg">◆</span>';
+        }
+      }
+
+      // =========================================================
+      // 4. PORTAL PARTICLES CANVAS
+      // =========================================================
+      const portalCanvas = document.getElementById('portalParticlesCanvas');
+      const portalCtx = portalCanvas.getContext('2d');
+      const portalParticles = Array.from({ length: 70 }, () => ({
+        angle: Math.random() * Math.PI * 2,
+        radius: 60 + Math.random() * 240,
+        speed: (0.004 + Math.random() * 0.012) * (Math.random() < 0.5 ? 1 : -1),
+        size: 1.5 + Math.random() * 3.2,
+        alpha: 0.25 + Math.random() * 0.75
+      }));
+
+      function renderPortalParticles() {
+        const w = portalCanvas.width = portalCanvas.clientWidth || window.innerWidth;
+        const h = portalCanvas.height = portalCanvas.clientHeight || window.innerHeight;
+        portalCtx.clearRect(0, 0, w, h);
+        const cx = w / 2;
+        const cy = h / 2;
+
+        for (const p of portalParticles) {
+          p.angle += p.speed;
+          const x = cx + Math.cos(p.angle) * p.radius;
+          const y = cy + Math.sin(p.angle) * p.radius * 0.92;
+          portalCtx.beginPath();
+          portalCtx.arc(x, y, p.size, 0, Math.PI * 2);
+          portalCtx.fillStyle = `rgba(233, 213, 255, ${p.alpha})`;
+          portalCtx.shadowBlur = 12;
+          portalCtx.shadowColor = '#c084fc';
+          portalCtx.fill();
+        }
+        if (!document.getElementById('portalView').classList.contains('hidden')) {
+          requestAnimationFrame(renderPortalParticles);
+        }
+      }
+
+      // =========================================================
+      // 5. PROCEDURAL FALLBACK ARTWORK FOR CHARACTERS
+      // =========================================================
+      function createFallbackSvg(char) {
+        const initials = char.name.slice(0, 2).toUpperCase();
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="360" viewBox="0 0 320 360">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${char.color}" stop-opacity="0.45"/>
+              <stop offset="100%" stop-color="${char.accent}" stop-opacity="0.18"/>
+            </linearGradient>
+          </defs>
+          <rect width="320" height="360" rx="24" fill="#130b26"/>
+          <circle cx="160" cy="145" r="88" fill="url(#g)" stroke="${char.color}" stroke-width="2"/>
+          <text x="160" y="162" text-anchor="middle" fill="#f5f3ff" font-family="Cinzel, serif" font-size="44" font-weight="700">${initials}</text>
+          <text x="160" y="275" text-anchor="middle" fill="#e9d5ff" font-family="Inter, sans-serif" font-size="18" font-weight="600">${char.name}</text>
+          <text x="160" y="302" text-anchor="middle" fill="#c084fc" font-family="Inter, sans-serif" font-size="13">${char.weapon}</text>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      // =========================================================
+      // 6. HUB RENDERING (CHARACTERS, BESTIARY, ACHIEVEMENTS)
+      // =========================================================
+      let carouselIndex = Math.max(0, CHARACTERS.findIndex((c) => c.id === state.selectedCharId));
+      let dragStartX = null;
+      let dragDeltaX = 0;
+
+      function getSelectedChar() {
+        return CHARACTERS.find((c) => c.id === state.selectedCharId) || CHARACTERS[0];
+      }
+
+      function getCircularOffset(index, current, total) {
+        let diff = index - current;
+        const half = Math.floor(total / 2);
+        if (diff > half) diff -= total;
+        if (diff < -half) diff += total;
+        return diff;
+      }
+
+      function stepCarousel(delta) {
+        const total = CHARACTERS.length;
+        carouselIndex = (carouselIndex + delta + total) % total;
+        renderCharactersSlider();
+      }
+
+      function syncTopBar() {
+        document.getElementById('crystalBalance').textContent = String(state.crystals);
+        document.getElementById('audioToggleBtn').textContent = `SFX: ${state.sfxEnabled ? 'ON' : 'OFF'}`;
+        document.documentElement.classList.toggle('light-theme', !state.darkMode);
+        document.getElementById('themeToggleBtn').textContent = `Tema: ${state.darkMode ? 'Oscuro' : 'Crepúsculo'}`;
+      }
+
+      function renderCharactersSlider() {
+        const stage = document.getElementById('characterSlider');
+        stage.innerHTML = '';
+
+        const counter = document.getElementById('carouselCounter');
+        if (counter) {
+          counter.textContent = `${carouselIndex + 1} / ${CHARACTERS.length}`;
+        }
+
+        // Integrated left & right arrows flanking the center card
+        const prevArrow = document.createElement('button');
+        prevArrow.type = 'button';
+        prevArrow.className = 'stacked-arrow prev';
+        prevArrow.setAttribute('aria-label', 'Personaje anterior');
+        prevArrow.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+        prevArrow.addEventListener('click', (e) => {
+          e.stopPropagation();
+          stepCarousel(-1);
+        });
+        stage.appendChild(prevArrow);
+
+        const nextArrow = document.createElement('button');
+        nextArrow.type = 'button';
+        nextArrow.className = 'stacked-arrow next';
+        nextArrow.setAttribute('aria-label', 'Siguiente personaje');
+        nextArrow.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>';
+        nextArrow.addEventListener('click', (e) => {
+          e.stopPropagation();
+          stepCarousel(1);
+        });
+        stage.appendChild(nextArrow);
+
+        // Render stacked layers: center (0) + 2 left (-1, -2) + 2 right (+1, +2)
+        CHARACTERS.forEach((char, idx) => {
+          const offset = getCircularOffset(idx, carouselIndex, CHARACTERS.length);
+          const absOffset = Math.abs(offset);
+          const unlocked = state.unlockedChars.includes(char.id);
+          const selected = state.selectedCharId === char.id;
+          const canAfford = state.crystals >= char.cost;
+
+          const card = document.createElement('div');
+          card.className = `stacked-card panel-glass p-4 sm:p-6 flex flex-row items-center gap-4 sm:gap-6 ${selected ? 'border-purple-200' : ''}`;
+
+          let transform = 'translate3d(0, 0, 0) scale(0.55)';
+          let opacity = 0;
+          let zIndex = 1;
+          let pointerEvents = 'none';
+          let filter = 'brightness(0.55)';
+
+          if (offset === 0) {
+            transform = 'translate3d(0px, 0px, 0px) scale(1)';
+            opacity = 1;
+            zIndex = 25;
+            pointerEvents = 'auto';
+            filter = 'brightness(1)';
+          } else if (absOffset === 1) {
+            const sign = Math.sign(offset);
+            transform = `translate3d(${sign * 240}px, 12px, 0px) scale(0.84)`;
+            opacity = 0.72;
+            zIndex = 18;
+            pointerEvents = 'auto';
+            filter = 'brightness(0.76) saturate(0.85)';
+          } else if (absOffset === 2) {
+            const sign = Math.sign(offset);
+            transform = `translate3d(${sign * 390}px, 24px, 0px) scale(0.7)`;
+            opacity = 0.38;
+            zIndex = 12;
+            pointerEvents = 'auto';
+            filter = 'brightness(0.58) saturate(0.7)';
+          }
+
+          card.style.transform = transform;
+          card.style.opacity = String(opacity);
+          card.style.zIndex = String(zIndex);
+          card.style.pointerEvents = pointerEvents;
+          card.style.filter = filter;
+          if (offset === 0) {
+            card.style.boxShadow = '0 0 38px rgba(192, 132, 252, 0.38)';
+          }
+
+          if (offset !== 0) {
+            card.classList.add('cursor-pointer');
+            card.addEventListener('click', () => {
+              carouselIndex = idx;
+              renderCharactersSlider();
+            });
+          }
+
+          // Full-body character artwork floating freely on the left (no box or card)
+          const imgWrap = document.createElement('div');
+          imgWrap.className = 'relative w-2/5 sm:w-[44%] h-full flex items-center justify-center shrink-0 pointer-events-none';
+
+          const img = document.createElement('img');
+          img.src = `imagenes/${char.file}`;
+          img.alt = char.name;
+          img.className = 'max-h-[112%] w-auto object-contain drop-shadow-[0_14px_26px_rgba(0,0,0,0.75)] transition duration-300';
+          img.draggable = false;
+          img.onerror = function () {
+            if (char.fallbackFile && this.dataset.triedFallback !== '1') {
+              this.dataset.triedFallback = '1';
+              this.src = `imagenes/${char.fallbackFile}`;
+              return;
+            }
+            this.onerror = null;
+            this.src = createFallbackSvg(char);
+          };
+          imgWrap.appendChild(img);
+
+          // Info panel on the right side
+          const infoCol = document.createElement('div');
+          infoCol.className = 'flex-1 h-full flex flex-col justify-between py-2 gap-3 min-w-0';
+
+          const statusBadge = unlocked
+            ? '<span class="self-start text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/25 text-emerald-200 border border-emerald-300/40">Desbloqueado</span>'
+            : `<span class="self-start text-[10px] font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-purple-950/85 text-purple-200 border border-purple-300/40">${char.cost} Cristales</span>`;
+
+          const body = document.createElement('div');
+          body.innerHTML = `
+            <div class="flex flex-col gap-1.5">
+              ${statusBadge}
+              <h3 class="font-display text-xl sm:text-2xl font-bold text-white leading-tight">${char.name}</h3>
+              <span class="text-xs text-purple-300 font-medium">${char.weapon}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-purple-200/80 mt-3 leading-relaxed">${char.desc}</p>
+            <div class="mt-3 px-3 py-2 rounded-xl bg-purple-950/65 border border-purple-400/25 text-xs text-purple-100">
+              <span class="text-fuchsia-300 font-semibold">Habilidad Especial:</span> ${char.specialName}
+            </div>
+          `;
+
+          const actionBtn = document.createElement('button');
+          actionBtn.type = 'button';
+          if (unlocked) {
+            actionBtn.className = `w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
+              selected
+                ? 'bg-purple-400/30 border border-purple-200 text-white'
+                : 'bg-purple-700/70 hover:bg-purple-600 border border-purple-300/40 text-white'
+            }`;
+            actionBtn.textContent = selected ? 'Seleccionado' : 'Seleccionar';
+            actionBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              state.selectedCharId = char.id;
+              saveState();
+              renderCharactersSlider();
+              updateActiveCharBar();
+              AudioEngine.play('unlock');
+              showToast(`${char.name} lista para la incursión.`);
+            });
+          } else {
+            actionBtn.className = `w-full py-2.5 rounded-xl text-xs font-bold uppercase tracking-wider transition ${
+              canAfford
+                ? 'bg-gradient-to-r from-violet-500 to-purple-600 hover:from-violet-400 hover:to-purple-500 text-white shadow-[0_0_16px_rgba(168,85,247,0.45)]'
+                : 'bg-slate-800/80 text-slate-400 border border-slate-600/40 cursor-not-allowed'
+            }`;
+            actionBtn.textContent = `Desbloquear por ${char.cost} Cristales`;
+            actionBtn.disabled = !canAfford;
+            actionBtn.addEventListener('click', (e) => {
+              e.stopPropagation();
+              if (state.crystals < char.cost) return;
+              state.crystals -= char.cost;
+              state.unlockedChars.push(char.id);
+              state.selectedCharId = char.id;
+              saveState();
+              syncTopBar();
+              checkAchievements();
+              renderCharactersSlider();
+              updateActiveCharBar();
+              AudioEngine.play('unlock');
+              showToast(`${char.name} desbloqueada.`);
+            });
+          }
+
+          infoCol.appendChild(body);
+          infoCol.appendChild(actionBtn);
+
+          card.appendChild(imgWrap);
+          card.appendChild(infoCol);
+          stage.appendChild(card);
+        });
+
+        // Bottom centered indicator dots
+        const dotsWrap = document.createElement('div');
+        dotsWrap.className = 'stacked-dots';
+        CHARACTERS.forEach((char, idx) => {
+          const dot = document.createElement('button');
+          dot.type = 'button';
+          dot.className = `stacked-dot ${idx === carouselIndex ? 'active' : ''}`;
+          dot.setAttribute('aria-label', `Ir a ${char.name}`);
+          dot.addEventListener('click', (e) => {
+            e.stopPropagation();
+            carouselIndex = idx;
+            renderCharactersSlider();
+          });
+          dotsWrap.appendChild(dot);
+        });
+        stage.appendChild(dotsWrap);
+      }
+
+      // Pointer & Touch drag support for stacked carousel
+      (function bindCarouselDrag() {
+        const stage = document.getElementById('characterSlider');
+        stage.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          dragStartX = e.clientX;
+          dragDeltaX = 0;
+        });
+        stage.addEventListener('pointermove', (e) => {
+          if (dragStartX === null) return;
+          dragDeltaX = e.clientX - dragStartX;
+        });
+        const finishDrag = () => {
+          if (dragStartX === null) return;
+          if (dragDeltaX < -45) stepCarousel(1);
+          else if (dragDeltaX > 45) stepCarousel(-1);
+          dragStartX = null;
+          dragDeltaX = 0;
+        };
+        stage.addEventListener('pointerup', finishDrag);
+        stage.addEventListener('pointercancel', finishDrag);
+      })();
+
+      function updateActiveCharBar() {
+        const c = getSelectedChar();
+        document.getElementById('hubSelectedName').textContent = c.name;
+        document.getElementById('activeCharSummary').textContent = `${c.name} — ${c.weapon}`;
+        document.getElementById('activeCharStats').textContent =
+          `HP: ${c.hp} • Vel: ${c.speed} • Daño Base: ${c.damage} • Especial [Q/Espacio]: ${c.specialName}`;
+      }
+
+      function renderBestiary() {
+        const grid = document.getElementById('bestiaryGrid');
+        grid.innerHTML = BESTIARY.map((e) => `
+          <div class="panel-glass rounded-2xl p-4 flex flex-col gap-2.5 border-l-4" style="border-left-color:${e.color}">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="font-display text-lg font-bold text-white">${e.name}</h3>
+              <span class="text-[11px] px-2.5 py-0.5 rounded-full bg-purple-950/80 border border-purple-400/30 text-purple-200">${e.tier}</span>
+            </div>
+            <div class="text-xs text-fuchsia-300 font-semibold">HP Base: ${e.hpBase}</div>
+            <p class="text-xs text-purple-200/75 leading-relaxed">${e.lore}</p>
+          </div>
+        `).join('');
+      }
+
+      function checkAchievements() {
+        let unlockedCount = 0;
+        for (const ach of ACHIEVEMENTS) {
+          if (ach.check(state)) {
+            unlockedCount++;
+            if (!state.claimedAchievements.includes(ach.id)) {
+              state.claimedAchievements.push(ach.id);
+              state.crystals += ach.reward;
+              saveState();
+              syncTopBar();
+              showToast(`Medalla "${ach.title}" (+${ach.reward} Cristales)`);
+            }
+          }
+        }
+        document.getElementById('achievementsSummary').textContent = `${unlockedCount} / ${ACHIEVEMENTS.length} Desbloqueados`;
+      }
+
+      function renderAchievements() {
+        const grid = document.getElementById('achievementsGrid');
+        let unlockedCount = 0;
+        grid.innerHTML = ACHIEVEMENTS.map((ach) => {
+          const done = ach.check(state) || state.claimedAchievements.includes(ach.id);
+          if (done) unlockedCount++;
+          const pct = Math.round(ach.progress(state) * 100);
+          return `
+            <div class="panel-glass rounded-2xl p-4 flex flex-col gap-2.5 ${done ? 'border-purple-300/70' : 'opacity-85'}">
+              <div class="flex items-center gap-3">
+                <div id="medal3d-${ach.id}" class="w-14 h-14 shrink-0 rounded-xl bg-purple-950/70 border border-purple-400/30 flex items-center justify-center" aria-hidden="true"></div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center justify-between gap-2">
+                    <h3 class="font-display text-base font-bold text-white truncate">${ach.title}</h3>
+                    <span class="text-xs font-bold text-violet-200 shrink-0">+${ach.reward} ◆</span>
+                  </div>
+                  <p class="text-xs text-purple-200/75 mt-0.5">${ach.desc}</p>
+                </div>
+              </div>
+              <div class="w-full h-2 rounded-full bg-black/60 overflow-hidden border border-purple-400/25">
+                <div class="h-full bg-gradient-to-r from-purple-500 to-fuchsia-300" style="width:${pct}%"></div>
+              </div>
+              <div class="flex justify-between text-[11px] text-purple-300">
+                <span>${done ? 'Medalla Obtenida' : 'En progreso'}</span>
+                <span>${pct}%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+        document.getElementById('achievementsSummary').textContent = `${unlockedCount} / ${ACHIEVEMENTS.length} Desbloqueados`;
+        init3DMedals();
+      }
+
+      let medal3dInstances = [];
+      let medal3dLoopStarted = false;
+
+      function createMedalGeometry(shape) {
+        if (!window.THREE) return null;
+        switch (shape) {
+          case 'dodeca': return new THREE.DodecahedronGeometry(0.95, 0);
+          case 'icosa': return new THREE.IcosahedronGeometry(1.0, 0);
+          case 'torusKnot': return new THREE.TorusKnotGeometry(0.68, 0.24, 64, 12);
+          case 'cone': return new THREE.ConeGeometry(0.95, 1.55, 6);
+          case 'tetra': return new THREE.TetrahedronGeometry(1.15, 0);
+          case 'torus': return new THREE.TorusGeometry(0.78, 0.28, 14, 28);
+          default: {
+            const g = new THREE.OctahedronGeometry(1.0, 0);
+            g.scale(0.9, 1.25, 0.9);
+            return g;
+          }
+        }
+      }
+
+      function init3DMedals() {
+        medal3dInstances.forEach((inst) => {
+          if (inst.renderer && inst.renderer.dispose) inst.renderer.dispose();
+        });
+        medal3dInstances = [];
+        if (!window.THREE) return;
+
+        for (const ach of ACHIEVEMENTS) {
+          const host = document.getElementById(`medal3d-${ach.id}`);
+          if (!host) continue;
+          const done = ach.check(state) || state.claimedAchievements.includes(ach.id);
+          try {
+            const scene = new THREE.Scene();
+            const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 20);
+            camera.position.z = 3.3;
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(52, 52);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            host.innerHTML = '';
+            host.appendChild(renderer.domElement);
+
+            const geo = createMedalGeometry(ach.shape);
+            const mat = new THREE.MeshStandardMaterial({
+              color: ach.color || 0xfbbf24,
+              emissive: ach.color || 0xf59e0b,
+              emissiveIntensity: done ? 0.72 : 0.25,
+              roughness: done ? 0.2 : 0.45,
+              metalness: done ? 0.85 : 0.55,
+              transparent: !done,
+              opacity: done ? 1 : 0.5,
+              wireframe: false
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            scene.add(mesh);
+
+            const light = new THREE.PointLight(ach.color || 0xfef08a, done ? 3.2 : 1.8, 14);
+            light.position.set(2.5, 3.5, 4.5);
+            scene.add(light);
+            scene.add(new THREE.AmbientLight(ach.color || 0xfde68a, done ? 1.15 : 0.65));
+
+            medal3dInstances.push({ scene, camera, renderer, mesh, done });
+          } catch (_) {
+            host.textContent = done ? '✦' : '◇';
+          }
+        }
+
+        if (!medal3dLoopStarted) {
+          medal3dLoopStarted = true;
+          const tick = () => {
+            requestAnimationFrame(tick);
+            for (const inst of medal3dInstances) {
+              if (!inst.mesh.parent) continue;
+              inst.mesh.rotation.y += inst.done ? 0.032 : 0.01;
+              inst.mesh.rotation.x = Math.sin(performance.now() * 0.002) * 0.22;
+              inst.renderer.render(inst.scene, inst.camera);
+            }
+          };
+          tick();
+        }
+      }
+
+      // =========================================================
+      // 7. BULLET HEAVEN GAME ENGINE
+      // =========================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const game = {
+        active: false,
+        paused: false,
+        levelingUp: false,
+        gameOver: false,
+        rafId: null,
+        lastTime: 0,
+        wave: 1,
+        waveTimer: 0,
+        spawnTimer: 0,
+        kills: 0,
+        runCrystals: 0,
+        bossesDefeatedThisRun: 0,
+        shake: 0,
+        player: null,
+        bullets: [],
+        enemies: [],
+        gems: [],
+        particles: [],
+        floatingTexts: [],
+        effects: [],
+        waves: [],
+        keys: {},
+        touchVec: { x: 0, y: 0 },
+        charImg: null,
+        mizunotomiImg: null
+      };
+
+      function resizeGameCanvas() {
+        canvas.width = canvas.clientWidth || window.innerWidth;
+        canvas.height = canvas.clientHeight || window.innerHeight;
+      }
+
+      function startRun() {
+        const char = getSelectedChar();
+        document.getElementById('portalView').classList.add('hidden');
+        document.getElementById('hubView').classList.add('hidden');
+        document.getElementById('topBar').classList.add('hidden');
+        document.getElementById('gameView').classList.remove('hidden');
+        document.getElementById('levelUpModal').classList.add('hidden');
+        document.getElementById('runOverlayModal').classList.add('hidden');
+
+        resizeGameCanvas();
+
+        game.charImg = new Image();
+        game.charImg.src = `imagenes/${char.file}`;
+
+        game.mizunotomiImg = new Image();
+        game.mizunotomiImg.src = 'imagenes/Mizunotomi.png';
+
+        game.active = true;
+        game.paused = false;
+        game.levelingUp = false;
+        game.gameOver = false;
+        game.wave = 1;
+        game.waveTimer = 0;
+        game.spawnTimer = 0;
+        game.kills = 0;
+        game.runCrystals = 0;
+        game.bossesDefeatedThisRun = 0;
+        game.shake = 0;
+        game.bullets = [];
+        game.enemies = [];
+        game.gems = [];
+        game.particles = [];
+        game.floatingTexts = [];
+        game.effects = [];
+        game.waves = [];
+
+        game.player = {
+          char,
+          x: canvas.width / 2,
+          y: canvas.height / 2,
+          radius: 18,
+          hp: char.hp,
+          maxHp: char.hp,
+          xp: 0,
+          xpToNext: 25,
+          level: 1,
+          speed: char.speed,
+          speedMult: 1,
+          damage: char.damage,
+          damageMult: 1,
+          fireCooldown: 0,
+          fireRateMult: 1,
+          projectiles: char.projectiles,
+          orbitCount: 2,
+          orbitAngle: 0,
+          lightningLevel: 0,
+          lightningTimer: 0,
+          magnetRadius: 115,
+          specialCharge: 100,
+          invulnTimer: 0
+        };
+
+        spawnBossForWave(1);
+        game.lastTime = performance.now();
+        cancelAnimationFrame(game.rafId);
+        game.rafId = requestAnimationFrame(gameLoop);
+      }
+
+      function spawnBossForWave(wave) {
+        if (wave === 100) {
+          spawnEnemy('mizunotomi', true, wave);
+          showToast('¡SOBERANO DE LA OLEADA 100: MIZUNOTOMI!');
+        } else if (wave % 10 === 0) {
+          const tpl = wave % 20 === 0 ? BESTIARY[7] : BESTIARY[6];
+          spawnEnemy(tpl.id, true, wave);
+          showToast(`¡Jefe de Oleada ${wave}: ${tpl.name}!`);
+        } else if (wave % 5 === 0) {
+          const tpl = BESTIARY[5];
+          spawnEnemy(tpl.id, true, wave);
+          showToast(`¡Mini-Jefe: ${tpl.name}!`);
+        }
+      }
+
+      function spawnEnemy(typeId, isBoss = false, wave = game.wave) {
+        const tpl = BESTIARY.find((b) => b.id === typeId) || BESTIARY[0];
+        const angle = Math.random() * Math.PI * 2;
+        const dist = Math.max(canvas.width, canvas.height) * 0.62;
+        const isMizunotomi = tpl.id === 'mizunotomi';
+        const scale = isMizunotomi ? 1 : 1 + (wave - 1) * 0.16;
+
+        game.enemies.push({
+          typeId: tpl.id,
+          name: tpl.name,
+          isBoss,
+          x: game.player.x + Math.cos(angle) * dist,
+          y: game.player.y + Math.sin(angle) * dist,
+          radius: isMizunotomi ? 56 : isBoss ? 34 : 15 + Math.random() * 4,
+          hp: tpl.hpBase * scale * (isBoss && !isMizunotomi ? 1.4 : 1),
+          maxHp: tpl.hpBase * scale * (isBoss && !isMizunotomi ? 1.4 : 1),
+          speed: isMizunotomi ? 98 : isBoss ? 86 : 75 + Math.min(95, wave * 2.2),
+          color: tpl.color,
+          damage: (isMizunotomi ? 38 : isBoss ? 22 : 10) * (1 + wave * 0.08),
+          phase: Math.random() * Math.PI * 2,
+          facing: 1
+        });
+      }
+
+      function triggerSpecial() {
+        const p = game.player;
+        if (!p || p.specialCharge < 100 || game.paused || game.levelingUp || game.gameOver) return;
+        p.specialCharge = 0;
+        p.invulnTimer = 0.9;
+        game.shake = 16;
+        AudioEngine.play('special');
+
+        const id = p.char.id;
+        const baseDmg = p.damage * p.damageMult;
+        let nearest = null;
+        let bestD = Infinity;
+        for (const e of game.enemies) {
+          const d = Math.hypot(e.x - p.x, e.y - p.y);
+          if (d < bestD) { bestD = d; nearest = e; }
+        }
+        const aimAngle = nearest ? Math.atan2(nearest.y - p.y, nearest.x - p.x) : 0;
+
+        if (id === 'amaterasu') {
+          // Solar Flare: Radial sun lance burst + scorching ring
+          game.effects.push({ kind: 'ring', x: p.x, y: p.y, radius: 18, maxR: 310, color: '#fb7185', life: 0.55, maxLife: 0.55 });
+          for (let i = 0; i < 24; i++) {
+            const a = (Math.PI * 2 * i) / 24;
+            game.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * 540, vy: Math.sin(a) * 540, damage: baseDmg * 2.2, life: 1.2, color: '#fb7185', pierce: 4 });
+          }
+          for (const e of game.enemies) if (Math.hypot(e.x - p.x, e.y - p.y) < 300) damageEnemy(e, baseDmg * 3.0);
+        } else if (id === 'blue_book') {
+          // Grimorio de Escarcha: Frost cone & homing ink shards
+          game.effects.push({ kind: 'cone', x: p.x, y: p.y, angle: aimAngle, spread: 0.9, radius: 340, color: '#38bdf8', life: 0.5, maxLife: 0.5 });
+          for (let i = -7; i <= 7; i++) {
+            const a = aimAngle + i * 0.11;
+            game.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * 470, vy: Math.sin(a) * 470, damage: baseDmg * 2.0, life: 1.3, color: '#7dd3fc', pierce: 3 });
+          }
+          for (const e of game.enemies) {
+            const d = Math.hypot(e.x - p.x, e.y - p.y);
+            if (d < 340) { e.speed *= 0.65; damageEnemy(e, baseDmg * 2.1); }
+          }
+        } else if (id === 'charis') {
+          // Vals de Rosas Violeta: Spiral petals & temporary extra orbit blades
+          p.orbitCount += 3;
+          game.effects.push({ kind: 'spiral', x: p.x, y: p.y, radius: 260, color: '#c084fc', life: 0.65, maxLife: 0.65 });
+          for (let i = 0; i < 18; i++) {
+            const a = (Math.PI * 2 * i) / 18;
+            game.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * 360, vy: Math.sin(a) * 360, damage: baseDmg * 1.9, life: 1.5, color: '#e879f9', pierce: 2 });
+          }
+        } else if (id === 'dark_night_dress') {
+          // Eclipse de Medianoche: Void singularity pull + nuke
+          game.effects.push({ kind: 'vortex', x: p.x, y: p.y, radius: 320, color: '#8b5cf6', life: 0.7, maxLife: 0.7 });
+          for (const e of game.enemies) {
+            const dx = p.x - e.x, dy = p.y - e.y, d = Math.hypot(dx, dy) || 1;
+            if (d < 340) { e.x += (dx / d) * 95; e.y += (dy / d) * 95; damageEnemy(e, baseDmg * 3.4); }
+          }
+        } else if (id === 'leviathan') {
+          // Eco de Sirena: Triple sonic wave arcs
+          for (let w = 0; w < 3; w++) {
+            game.effects.push({ kind: 'ring', x: p.x, y: p.y, radius: 25 + w * 28, maxR: 360, color: '#22d3ee', life: 0.65, maxLife: 0.65 });
+          }
+          for (const e of game.enemies) {
+            const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+            if (d < 330) { e.x += (dx / d) * 110; e.y += (dy / d) * 110; damageEnemy(e, baseDmg * 2.5); }
+          }
+        } else if (id === 'leviathan_og') {
+          // Marea Abisal: Healing surge + twin tidal beams
+          p.hp = Math.min(p.maxHp, p.hp + p.maxHp * 0.25);
+          for (const dir of [0, Math.PI]) {
+            game.effects.push({ kind: 'beam', x: p.x, y: p.y, angle: aimAngle + dir, len: 520, color: '#67e8f9', life: 0.55, maxLife: 0.55 });
+          }
+          for (const e of game.enemies) if (Math.hypot(e.x - p.x, e.y - p.y) < 350) damageEnemy(e, baseDmg * 2.8);
+        } else if (id === 'liebre_lunar') {
+          // Salto Astral: Dash forward leaving lunar afterimage & blade fan
+          const oldX = p.x, oldY = p.y;
+          p.x += Math.cos(aimAngle) * 190;
+          p.y += Math.sin(aimAngle) * 190;
+          game.effects.push({ kind: 'dash', x1: oldX, y1: oldY, x2: p.x, y2: p.y, color: '#e879f9', life: 0.5, maxLife: 0.5 });
+          for (let i = -5; i <= 5; i++) {
+            const a = aimAngle + i * 0.14;
+            game.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * 650, vy: Math.sin(a) * 650, damage: baseDmg * 2.4, life: 1.0, color: '#f0abfc', pierce: 4 });
+          }
+        } else if (id === 'lilith') {
+          // Cadena Carmesí: Life-steal crimson chains on nearby yokai
+          let drained = 0;
+          for (const e of game.enemies) {
+            if (Math.hypot(e.x - p.x, e.y - p.y) < 280) {
+              game.effects.push({ kind: 'chain', x1: p.x, y1: p.y, x2: e.x, y2: e.y, color: '#f43f5e', life: 0.45, maxLife: 0.45 });
+              damageEnemy(e, baseDmg * 2.9);
+              drained += 4;
+            }
+          }
+          p.hp = Math.min(p.maxHp, p.hp + Math.min(35, drained));
+        } else if (id === 'lo') {
+          // Laurel Áureo: Full shield heal + golden cross shockwave
+          p.hp = Math.min(p.maxHp, p.hp + 45);
+          for (let k = 0; k < 4; k++) {
+            game.effects.push({ kind: 'beam', x: p.x, y: p.y, angle: (Math.PI * 0.5) * k, len: 460, color: '#fde047', life: 0.55, maxLife: 0.55 });
+          }
+          for (const e of game.enemies) if (Math.hypot(e.x - p.x, e.y - p.y) < 320) damageEnemy(e, baseDmg * 2.7);
+        } else if (id === 'regulus') {
+          // Corona Estelar: Meteor strikes on top 10 enemies
+          const targets = [...game.enemies].sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 10);
+          for (const t of targets) {
+            game.effects.push({ kind: 'star', x: t.x, y: t.y, radius: 52, color: '#93c5fd', life: 0.5, maxLife: 0.5 });
+            damageEnemy(t, baseDmg * 3.6);
+          }
+        } else if (id === 'shuten_doji') {
+          // Copa Carmesí de Ooe: Ondas de sake ardiente, cortes de katana en abanico y estallido de área
+          game.effects.push({ kind: 'ring', x: p.x, y: p.y, radius: 16, maxR: 320, color: '#fb7185', life: 0.65, maxLife: 0.65 });
+          for (let s = -2; s <= 2; s++) {
+            const slashAngle = aimAngle + s * 0.34;
+            game.effects.push({ kind: 'slash', x: p.x, y: p.y, angle: slashAngle, radius: 310, color: '#dc2626', life: 0.52, maxLife: 0.52 });
+          }
+          for (let i = 0; i < 20; i++) {
+            const a = aimAngle - 1.1 + (2.2 * i) / 19;
+            game.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * 560, vy: Math.sin(a) * 560, damage: baseDmg * 2.5, life: 1.15, color: '#fb7185', pierce: 4 });
+          }
+          for (const e of game.enemies) {
+            const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+            if (d < 325) {
+              e.x += (dx / d) * 120;
+              e.y += (dy / d) * 120;
+              e.speed *= 0.68;
+              damageEnemy(e, baseDmg * 4.3);
+            }
+          }
+        } else if (id === 'sucubbus_evo') {
+          // Danza del Abismo: Twin shadow whips + dark burst
+          for (const s of [-1, 1]) {
+            game.effects.push({ kind: 'whip', x: p.x, y: p.y, angle: aimAngle + s * 0.65, radius: 260, color: '#a855f7', life: 0.45, maxLife: 0.45 });
+          }
+          for (let i = 0; i < 16; i++) {
+            const a = aimAngle + (Math.PI * 2 * i) / 16;
+            game.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * 580, vy: Math.sin(a) * 580, damage: baseDmg * 2.1, life: 1.1, color: '#f43f5e', pierce: 3 });
+          }
+        } else if (id === 'taurus') {
+          // Embestida Titánica: Seismic steel cleave + heavy knockback
+          game.effects.push({ kind: 'ring', x: p.x, y: p.y, radius: 12, maxR: 260, color: '#e2e8f0', life: 0.45, maxLife: 0.45 });
+          for (const e of game.enemies) {
+            const dx = e.x - p.x, dy = e.y - p.y, d = Math.hypot(dx, dy) || 1;
+            if (d < 270) { e.x += (dx / d) * 140; e.y += (dy / d) * 140; damageEnemy(e, baseDmg * 4.2); }
+          }
+        } else if (id === 'water_mistress') {
+          // Marea de Espíritus: Sapphire flame pillars
+          for (let i = 0; i < 8; i++) {
+            const a = (Math.PI * 2 * i) / 8 + game.wave;
+            const px = p.x + Math.cos(a) * 175, py = p.y + Math.sin(a) * 175;
+            game.effects.push({ kind: 'star', x: px, y: py, radius: 68, color: '#38bdf8', life: 0.6, maxLife: 0.6 });
+            for (const e of game.enemies) if (Math.hypot(e.x - px, e.y - py) < 95) damageEnemy(e, baseDmg * 3.1);
+          }
+        } else if (id === 'monoceros') {
+          // Carga del Unicornio: Piercing astral lance volley
+          for (let i = -9; i <= 9; i++) {
+            const a = aimAngle + i * 0.08;
+            game.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * 720, vy: Math.sin(a) * 720, damage: baseDmg * 2.5, life: 1.25, color: '#facc15', pierce: 6 });
+          }
+          game.effects.push({ kind: 'beam', x: p.x, y: p.y, angle: aimAngle, len: 560, color: '#60a5fa', life: 0.45, maxLife: 0.45 });
+        } else {
+          // Yamata no Orochi: Diluvio de Espadas (8-way katana storm)
+          for (let k = 0; k < 8; k++) {
+            const a = (Math.PI * 2 * k) / 8 + 0.2;
+            game.effects.push({ kind: 'beam', x: p.x, y: p.y, angle: a, len: 480, color: '#f472b6', life: 0.5, maxLife: 0.5 });
+          }
+          for (let i = 0; i < 32; i++) {
+            const a = (Math.PI * 2 * i) / 32;
+            game.bullets.push({ x: p.x, y: p.y, vx: Math.cos(a) * 620, vy: Math.sin(a) * 620, damage: baseDmg * 2.6, life: 1.3, color: '#fb7185', pierce: 5 });
+          }
+        }
+
+        spawnBurst(p.x, p.y, p.char.color, 34);
+        addFloatingText(p.x, p.y - 34, p.char.specialName.toUpperCase(), '#fde047');
+      }
+
+      function damageEnemy(enemy, amount) {
+        enemy.hp -= amount;
+        addFloatingText(enemy.x, enemy.y - 12, String(Math.round(amount)), '#f5f3ff');
+        if (enemy.hp <= 0 && !enemy._dead) {
+          enemy._dead = true;
+          game.kills++;
+          spawnBurst(enemy.x, enemy.y, enemy.color, enemy.isBoss ? 28 : 9);
+
+          if (enemy.isBoss) {
+            game.bossesDefeatedThisRun++;
+            state.bossesKilled++;
+            if (enemy.typeId === 'mizunotomi') {
+              state.mizunotomiDefeated = true;
+              game.runCrystals += 350;
+              saveState();
+              checkAchievements();
+              showToast('¡Mizunotomi derrotada! Medalla especial desbloqueada.');
+            } else {
+              game.runCrystals += 25 + game.wave * 2;
+            }
+            game.shake = 14;
+          } else if (Math.random() < 0.14) {
+            game.runCrystals += 1;
+          }
+
+          game.gems.push({
+            x: enemy.x,
+            y: enemy.y,
+            value: enemy.isBoss ? 40 : 9
+          });
+        }
+      }
+
+      function spawnBurst(x, y, color, count) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const sp = 60 + Math.random() * 220;
+          game.particles.push({
+            x,
+            y,
+            vx: Math.cos(a) * sp,
+            vy: Math.sin(a) * sp,
+            life: 0.35 + Math.random() * 0.35,
+            size: 2 + Math.random() * 3.5,
+            color
+          });
+        }
+      }
+
+      function addFloatingText(x, y, text, color) {
+        game.floatingTexts.push({ x, y, text, color, life: 0.65 });
+      }
+
+      function openLevelUpModal() {
+        game.levelingUp = true;
+        const modal = document.getElementById('levelUpModal');
+        const container = document.getElementById('upgradeCards');
+        const choices = [...UPGRADE_POOL].sort(() => Math.random() - 0.5).slice(0, 3);
+
+        container.innerHTML = '';
+        for (const upg of choices) {
+          const btn = document.createElement('button');
+          btn.className = 'panel-glass rounded-2xl p-4 text-left hover:border-purple-200 hover:scale-[1.02] transition flex flex-col gap-1.5';
+          btn.innerHTML = `
+            <div class="font-display text-base font-bold text-purple-100">${upg.title}</div>
+            <div class="text-xs text-purple-200/75">${upg.desc}</div>
+          `;
+          btn.addEventListener('click', () => {
+            upg.apply(game.player);
+            modal.classList.add('hidden');
+            game.levelingUp = false;
+            game.lastTime = performance.now();
+            AudioEngine.play('unlock');
+          });
+          container.appendChild(btn);
+        }
+        modal.classList.remove('hidden');
+      }
+
+      function finishRun(reasonTitle, reasonDesc) {
+        game.gameOver = true;
+        state.crystals += game.runCrystals;
+        if (game.wave > state.maxWave) state.maxWave = game.wave;
+        saveState();
+        syncTopBar();
+        checkAchievements();
+
+        const modal = document.getElementById('runOverlayModal');
+        document.getElementById('overlayTag').textContent = 'Fin de Incursión';
+        document.getElementById('overlayTitle').textContent = reasonTitle;
+        document.getElementById('overlayDesc').textContent = reasonDesc;
+        document.getElementById('overlayStats').innerHTML = `
+          <div class="panel-glass rounded-xl p-2.5"><div class="text-purple-300">Oleada</div><div class="text-lg font-bold text-white">${game.wave}</div></div>
+          <div class="panel-glass rounded-xl p-2.5"><div class="text-purple-300">Bajas</div><div class="text-lg font-bold text-white">${game.kills}</div></div>
+          <div class="panel-glass rounded-xl p-2.5"><div class="text-purple-300">Cristales</div><div class="text-lg font-bold text-violet-200">+${game.runCrystals}</div></div>
+        `;
+        document.getElementById('resumeRunBtn').classList.add('hidden');
+        modal.classList.remove('hidden');
+      }
+
+      function gameLoop(now) {
+        if (!game.active) return;
+        const dt = Math.min(0.05, (now - game.lastTime) / 1000);
+        game.lastTime = now;
+
+        if (!game.paused && !game.levelingUp && !game.gameOver) {
+          updateGame(dt);
+        }
+        drawGame();
+        game.rafId = requestAnimationFrame(gameLoop);
+      }
+
+      function updateGame(dt) {
+        const p = game.player;
+
+        // Wave progression
+        game.waveTimer += dt;
+        if (game.waveTimer >= 16) {
+          game.waveTimer = 0;
+          game.wave++;
+          game.runCrystals += 8 + Math.floor(game.wave * 0.6);
+          spawnBossForWave(game.wave);
+          addFloatingText(p.x, p.y - 45, `OLEADA ${game.wave}`, '#e9d5ff');
+        }
+
+        // Spawning
+        game.spawnTimer -= dt;
+        if (game.spawnTimer <= 0) {
+          const interval = Math.max(0.24, 1.15 - game.wave * 0.035);
+          game.spawnTimer = interval;
+          const batch = Math.min(6, 1 + Math.floor(game.wave / 4));
+          for (let i = 0; i < batch; i++) {
+            const roll = Math.random();
+            let typeId = 'chochin';
+            if (game.wave >= 3 && roll < 0.16) typeId = 'kitsune_nine';
+            else if (game.wave >= 4 && roll < 0.3) typeId = 'kappa_elder';
+            else if (roll < 0.45) typeId = 'chochin';
+            else if (roll < 0.76) typeId = 'kappa';
+            else typeId = 'kitsune';
+            spawnEnemy(typeId, false, game.wave);
+          }
+        }
+
+        // Movement
+        let mx = game.touchVec.x;
+        let my = game.touchVec.y;
+        if (game.keys['KeyW'] || game.keys['ArrowUp']) my -= 1;
+        if (game.keys['KeyS'] || game.keys['ArrowDown']) my += 1;
+        if (game.keys['KeyA'] || game.keys['ArrowLeft']) mx -= 1;
+        if (game.keys['KeyD'] || game.keys['ArrowRight']) mx += 1;
+        const mag = Math.hypot(mx, my);
+        if (mag > 0) {
+          mx /= Math.max(1, mag);
+          my /= Math.max(1, mag);
+          p.x += mx * p.speed * p.speedMult * dt;
+          p.y += my * p.speed * p.speedMult * dt;
+        }
+
+        p.invulnTimer = Math.max(0, p.invulnTimer - dt);
+        p.specialCharge = Math.min(100, p.specialCharge + dt * 6.5);
+        p.orbitAngle += dt * 2.4;
+
+        // Auto-aim / Auto-fire
+        p.fireCooldown -= dt;
+        if (p.fireCooldown <= 0 && game.enemies.length > 0) {
+          let nearest = game.enemies[0];
+          let bestD = Infinity;
+          for (const e of game.enemies) {
+            const d = (e.x - p.x) ** 2 + (e.y - p.y) ** 2;
+            if (d < bestD) {
+              bestD = d;
+              nearest = e;
+            }
+          }
+          const baseAngle = Math.atan2(nearest.y - p.y, nearest.x - p.x);
+          const count = p.projectiles;
+          const spread = 0.16;
+          for (let i = 0; i < count; i++) {
+            const offset = (i - (count - 1) / 2) * spread;
+            const a = baseAngle + offset;
+            game.bullets.push({
+              x: p.x,
+              y: p.y,
+              vx: Math.cos(a) * 490,
+              vy: Math.sin(a) * 490,
+              damage: p.damage * p.damageMult,
+              life: 1.35,
+              color: p.char.color,
+              pierce: 1
+            });
+          }
+          p.fireCooldown = p.char.fireRate * p.fireRateMult;
+          AudioEngine.play('shoot');
+        }
+
+        // Orbit blades
+        const orbitRadius = 68;
+        for (let i = 0; i < p.orbitCount; i++) {
+          const a = p.orbitAngle + (Math.PI * 2 * i) / p.orbitCount;
+          const ox = p.x + Math.cos(a) * orbitRadius;
+          const oy = p.y + Math.sin(a) * orbitRadius;
+          for (const e of game.enemies) {
+            if (Math.hypot(e.x - ox, e.y - oy) < e.radius + 10) {
+              damageEnemy(e, p.damage * p.damageMult * dt * 2.2);
+            }
+          }
+        }
+
+        // Lightning talismans
+        if (p.lightningLevel > 0) {
+          p.lightningTimer -= dt;
+          if (p.lightningTimer <= 0) {
+            p.lightningTimer = Math.max(0.7, 2.2 - p.lightningLevel * 0.25);
+            const targets = [...game.enemies].sort(() => Math.random() - 0.5).slice(0, p.lightningLevel + 1);
+            for (const t of targets) {
+              damageEnemy(t, p.damage * p.damageMult * 1.45);
+              spawnBurst(t.x, t.y, '#e9d5ff', 6);
+            }
+          }
+        }
+
+        // Bullets
+        for (let i = game.bullets.length - 1; i >= 0; i--) {
+          const b = game.bullets[i];
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          b.life -= dt;
+          if (b.life <= 0) {
+            game.bullets.splice(i, 1);
+            continue;
+          }
+          for (const e of game.enemies) {
+            if (!e._dead && Math.hypot(e.x - b.x, e.y - b.y) < e.radius + 6) {
+              damageEnemy(e, b.damage);
+              b.pierce--;
+              if (b.pierce <= 0) {
+                game.bullets.splice(i, 1);
+                break;
+              }
+            }
+          }
+        }
+
+        // Enemies
+        for (let i = game.enemies.length - 1; i >= 0; i--) {
+          const e = game.enemies[i];
+          if (e._dead) {
+            game.enemies.splice(i, 1);
+            continue;
+          }
+          const dx = p.x - e.x;
+          const dy = p.y - e.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          e.facing = dx >= 0 ? 1 : -1;
+          e.phase += dt * (e.isBoss ? 4.2 : 7.5);
+          e.x += (dx / dist) * e.speed * dt;
+          e.y += (dy / dist) * e.speed * dt;
+
+          if (dist < e.radius + p.radius && p.invulnTimer <= 0) {
+            p.hp -= e.damage;
+            p.invulnTimer = 0.55;
+            game.shake = 10;
+            addFloatingText(p.x, p.y - 20, `-${Math.round(e.damage)}`, '#fb7185');
+            if (p.hp <= 0) {
+              p.hp = 0;
+              finishRun('Derrotado en la Grieta', 'Los espíritus yokai superaron tu barrera. Tus cristales han sido guardados.');
+              return;
+            }
+          }
+        }
+
+        // Gems
+        for (let i = game.gems.length - 1; i >= 0; i--) {
+          const g = game.gems[i];
+          const dx = p.x - g.x;
+          const dy = p.y - g.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          if (dist < p.magnetRadius) {
+            g.x += (dx / dist) * 420 * dt;
+            g.y += (dy / dist) * 420 * dt;
+          }
+          if (dist < p.radius + 12) {
+            p.xp += g.value;
+            AudioEngine.play('xp');
+            game.gems.splice(i, 1);
+            if (p.xp >= p.xpToNext) {
+              p.xp -= p.xpToNext;
+              p.level++;
+              p.xpToNext = Math.round(p.xpToNext * 1.28);
+              openLevelUpModal();
+            }
+          }
+        }
+
+        // Particles & Floating Texts
+        for (let i = game.particles.length - 1; i >= 0; i--) {
+          const pt = game.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) game.particles.splice(i, 1);
+        }
+        for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+          const ft = game.floatingTexts[i];
+          ft.y -= 36 * dt;
+          ft.life -= dt;
+          if (ft.life <= 0) game.floatingTexts.splice(i, 1);
+        }
+        for (let i = game.effects.length - 1; i >= 0; i--) {
+          const fx = game.effects[i];
+          fx.life -= dt;
+          if (fx.kind === 'ring') {
+            const t = 1 - Math.max(0, fx.life / fx.maxLife);
+            fx.radius = 18 + (fx.maxR - 18) * t;
+          }
+          if (fx.life <= 0) game.effects.splice(i, 1);
+        }
+
+        game.shake = Math.max(0, game.shake - dt * 35);
+        syncHud();
+      }
+
+      function syncHud() {
+        const p = game.player;
+        if (!p) return;
+
+        document.getElementById('hudCharName').textContent = p.char.name;
+        document.getElementById('hudLevel').textContent = `Nv. ${p.level}`;
+
+        const hpPct = Math.max(0, Math.min(100, (p.hp / p.maxHp) * 100));
+        document.getElementById('hudHpText').textContent = `${Math.ceil(p.hp)} / ${p.maxHp}`;
+        document.getElementById('hudHpBar').style.width = `${hpPct}%`;
+
+        const xpPct = Math.max(0, Math.min(100, (p.xp / p.xpToNext) * 100));
+        document.getElementById('hudXpText').textContent = `${Math.floor(p.xp)} / ${p.xpToNext}`;
+        document.getElementById('hudXpBar').style.width = `${xpPct}%`;
+
+        const spPct = Math.max(0, Math.min(100, p.specialCharge));
+        document.getElementById('hudSpecialText').textContent = `${Math.floor(spPct)}%`;
+        document.getElementById('hudSpecialBar').style.width = `${spPct}%`;
+
+        document.getElementById('hudWave').textContent = String(game.wave);
+        document.getElementById('hudKills').textContent = String(game.kills);
+        document.getElementById('hudCrystals').textContent = String(game.runCrystals);
+      }
+
+      function drawShrineMap(p, camX, camY) {
+        const tileSize = 180;
+        const minX = Math.floor((p.x - canvas.width * 0.75) / tileSize) * tileSize;
+        const maxX = p.x + canvas.width * 0.75;
+        const minY = Math.floor((p.y - canvas.height * 0.75) / tileSize) * tileSize;
+        const maxY = p.y + canvas.height * 0.75;
+
+        // Tatami / stone tiles with subtle violet-indigo shading
+        for (let x = minX; x <= maxX; x += tileSize) {
+          for (let y = minY; y <= maxY; y += tileSize) {
+            const cellHash = Math.abs(Math.sin(x * 0.013 + y * 0.029));
+            ctx.fillStyle = cellHash > 0.72 ? 'rgba(46, 16, 101, 0.24)' : 'rgba(18, 10, 36, 0.34)';
+            ctx.fillRect(x, y, tileSize, tileSize);
+
+            // Stone border & kumiko-inspired corner accents
+            ctx.strokeStyle = 'rgba(192, 132, 252, 0.14)';
+            ctx.lineWidth = 1.2;
+            ctx.strokeRect(x + 2, y + 2, tileSize - 4, tileSize - 4);
+
+            ctx.strokeStyle = 'rgba(233, 213, 255, 0.12)';
+            ctx.beginPath();
+            ctx.moveTo(x + 14, y + 2);
+            ctx.lineTo(x + 2, y + 14);
+            ctx.moveTo(x + tileSize - 14, y + tileSize - 2);
+            ctx.lineTo(x + tileSize - 2, y + tileSize - 14);
+            ctx.stroke();
+
+            // Deterministic Japanese props per tile: Torii gates, lanterns, sakura petals
+            const propSeed = Math.abs(Math.sin(x * 0.071 - y * 0.037));
+            if (propSeed > 0.84) {
+              drawToriiProp(x + tileSize * 0.5, y + tileSize * 0.5, 0.72);
+            } else if (propSeed > 0.62) {
+              drawStoneLanternProp(x + tileSize * 0.24, y + tileSize * 0.72);
+            }
+          }
+        }
+
+        // Ambient floating sakura petals in screen space
+        const time = performance.now() * 0.001;
+        for (let i = 0; i < 24; i++) {
+          const px = ((i * 197 + time * 26) % (canvas.width + 80)) - 40;
+          const py = ((i * 131 + time * 18 + Math.sin(time + i) * 24) % (canvas.height + 80)) - 40;
+          ctx.save();
+          ctx.translate(px - camX * 0.06, py - camY * 0.06);
+          ctx.rotate(time * 1.4 + i);
+          ctx.fillStyle = i % 3 === 0 ? 'rgba(244, 114, 182, 0.42)' : 'rgba(233, 213, 255, 0.34)';
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 5.5, 2.6, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+        }
+      }
+
+      function drawToriiProp(x, y, scale) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(scale, scale);
+        ctx.globalAlpha = 0.28;
+        ctx.fillStyle = '#9f1239';
+        ctx.fillRect(-38, -46, 8, 66);
+        ctx.fillRect(30, -46, 8, 66);
+        ctx.fillStyle = '#be123c';
+        ctx.beginPath();
+        ctx.moveTo(-54, -56);
+        ctx.quadraticCurveTo(0, -46, 54, -56);
+        ctx.lineTo(48, -44);
+        ctx.lineTo(-48, -44);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#e11d48';
+        ctx.fillRect(-44, -32, 88, 6);
+        ctx.fillStyle = '#1f0c2e';
+        ctx.fillRect(-5, -45, 10, 14);
+        ctx.restore();
+      }
+
+      function drawStoneLanternProp(x, y) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.globalAlpha = 0.34;
+        ctx.fillStyle = '#6b7280';
+        ctx.fillRect(-10, 12, 20, 6);
+        ctx.fillRect(-5, -8, 10, 20);
+        ctx.fillStyle = '#9ca3af';
+        ctx.fillRect(-12, -20, 24, 12);
+        ctx.beginPath();
+        ctx.moveTo(-18, -20);
+        ctx.lineTo(0, -32);
+        ctx.lineTo(18, -20);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath();
+        ctx.arc(0, -14, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function drawYokaiEnemy(e) {
+        const r = e.radius;
+        const bob = Math.sin(e.phase) * (e.isBoss ? 5 : 2.8);
+
+        ctx.save();
+        ctx.translate(e.x, e.y + bob);
+
+        // Ground shadow
+        ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+        ctx.beginPath();
+        ctx.ellipse(0, r + 4, r * 0.85, r * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (e.isBoss) {
+          // Rotating boss aura ring
+          ctx.save();
+          ctx.rotate(e.phase * 0.25);
+          ctx.strokeStyle = e.color;
+          ctx.lineWidth = 2.5;
+          ctx.setLineDash([8, 6]);
+          ctx.beginPath();
+          ctx.arc(0, 0, r + 11, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        ctx.scale(e.facing || 1, 1);
+        ctx.fillStyle = e.color;
+        ctx.strokeStyle = '#140824';
+        ctx.lineWidth = 2.2;
+
+        if (e.typeId === 'chochin') {
+          // Paper lantern yokai with ribbed body & tail
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 0.82, r * 1.05, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#fde047';
+          ctx.fillRect(-r * 0.45, -r * 1.15, r * 0.9, 5);
+        } else if (e.typeId === 'kappa' || e.typeId === 'kappa_elder') {
+          // River sprite with shell & dish crown
+          if (e.typeId === 'kappa_elder') {
+            ctx.save();
+            ctx.strokeStyle = '#6ee7b7';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.18, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.restore();
+          }
+          ctx.beginPath();
+          ctx.ellipse(0, 0, r * 0.95, r * 0.92, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          // Dish crown (sara) on top
+          ctx.fillStyle = '#a7f3d0';
+          ctx.beginPath();
+          ctx.ellipse(0, -r * 1.02, r * 0.48, r * 0.18, 0, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+        } else if (e.typeId === 'kitsune' || e.typeId === 'kitsune_nine') {
+          // Phantom fox with pointed ears & tails (9 tails for kitsune_nine)
+          const isNine = e.typeId === 'kitsune_nine';
+          const tailCount = isNine ? 9 : 2;
+          for (let t = 0; t < tailCount; t++) {
+            const spread = isNine ? (t - 4) * 0.24 : (t - 0.5) * 0.55;
+            const ta = Math.PI + spread + Math.sin(e.phase + t * 0.7) * 0.12;
+            const dist = r * (isNine ? 1.12 : 0.85);
+            const tx = Math.cos(ta) * dist - r * 0.2;
+            const ty = Math.sin(ta) * dist * 0.85;
+
+            ctx.fillStyle = isNine ? '#f472b6' : '#c084fc';
+            ctx.beginPath();
+            ctx.ellipse(tx, ty, r * 0.58, r * 0.2, ta, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            if (isNine) {
+              // Glowing foxfire tip on each of the 9 tails
+              ctx.fillStyle = '#fdf4ff';
+              ctx.beginPath();
+              ctx.arc(
+                tx + Math.cos(ta) * r * 0.48,
+                ty + Math.sin(ta) * r * 0.48,
+                r * 0.13,
+                0,
+                Math.PI * 2
+              );
+              ctx.fill();
+            }
+          }
+          ctx.fillStyle = e.color;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.75, -r * 0.35);
+          ctx.lineTo(-r * 0.95, -r * 1.38);
+          ctx.lineTo(-r * 0.25, -r * 0.85);
+          ctx.lineTo(r * 0.25, -r * 0.85);
+          ctx.lineTo(r * 0.95, -r * 1.38);
+          ctx.lineTo(r * 0.75, -r * 0.35);
+          ctx.lineTo(r * 1.08, r * 0.35);
+          ctx.lineTo(0, r * 1.05);
+          ctx.lineTo(-r * 1.08, r * 0.35);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (e.typeId === 'mizunotomi') {
+          // Three-headed hydra boss with crimson horns & portrait support
+          ctx.save();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.arc(0, 0, r * 1.25, 0, Math.PI * 2);
+          ctx.stroke();
+
+          if (game.mizunotomiImg && game.mizunotomiImg.complete && game.mizunotomiImg.naturalWidth > 0) {
+            ctx.beginPath();
+            ctx.arc(0, 0, r * 1.08, 0, Math.PI * 2);
+            ctx.clip();
+            ctx.drawImage(game.mizunotomiImg, -r * 1.15, -r * 1.15, r * 2.3, r * 2.3);
+          } else {
+            const offsets = [-0.55, 0, 0.55];
+            offsets.forEach((ox, idx) => {
+              const yOff = idx === 1 ? -r * 0.42 : -r * 0.12 + Math.sin(e.phase + idx) * 5;
+              ctx.fillStyle = '#f8fafc';
+              ctx.beginPath();
+              ctx.ellipse(ox * r, yOff, r * 0.36, r * 0.52, ox * 0.4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+              ctx.fillStyle = '#dc2626';
+              ctx.beginPath();
+              ctx.moveTo(ox * r - 5, yOff - r * 0.35);
+              ctx.lineTo(ox * r, yOff - r * 1.15);
+              ctx.lineTo(ox * r + 5, yOff - r * 0.35);
+              ctx.closePath();
+              ctx.fill();
+            });
+          }
+          ctx.restore();
+        } else {
+          // Oni / Shuten / Orochi bosses with horns & crest
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.55, -r * 0.7);
+          ctx.lineTo(-r * 0.85, -r * 1.45);
+          ctx.lineTo(-r * 0.15, -r * 0.95);
+          ctx.lineTo(r * 0.15, -r * 0.95);
+          ctx.lineTo(r * 0.85, -r * 1.45);
+          ctx.lineTo(r * 0.55, -r * 0.7);
+          ctx.lineTo(r * 1.12, r * 0.15);
+          ctx.lineTo(0, r * 1.15);
+          ctx.lineTo(-r * 1.12, r * 0.15);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        // Glowing yokai eyes
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath();
+        ctx.arc(r * 0.22, -r * 0.12, e.isBoss ? 4.5 : 2.8, 0, Math.PI * 2);
+        ctx.arc(r * 0.58, -r * 0.12, e.isBoss ? 4.5 : 2.8, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+
+        // Boss health bar
+        if (e.isBoss) {
+          const bw = r * 2.4;
+          const bh = 7;
+          const bx = e.x - bw / 2;
+          const by = e.y - r - 22 + bob;
+          const pct = Math.max(0, Math.min(1, e.hp / e.maxHp));
+          ctx.fillStyle = 'rgba(15, 7, 28, 0.85)';
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fillRect(bx, by, bw * pct, bh);
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.5)';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(bx, by, bw, bh);
+        }
+      }
+
+      function traceSpiritSilhouette(id, r) {
+        ctx.beginPath();
+        switch (id) {
+          case 'amaterasu': {
+            // 8-point sun mirror crest
+            for (let i = 0; i < 16; i++) {
+              const a = (Math.PI * 2 * i) / 16;
+              const rad = i % 2 === 0 ? r * 1.45 : r * 0.92;
+              const x = Math.cos(a) * rad;
+              const y = Math.sin(a) * rad;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            break;
+          }
+          case 'blue_book': {
+            // Open grimoire folio frame
+            ctx.roundRect(-r * 1.25, -r * 1.05, r * 2.5, r * 2.1, 7);
+            break;
+          }
+          case 'charis': {
+            // 6-petal violet rose medallion
+            for (let i = 0; i < 6; i++) {
+              const a = (Math.PI * 2 * i) / 6;
+              ctx.moveTo(0, 0);
+              ctx.quadraticCurveTo(
+                Math.cos(a - 0.45) * r * 1.55,
+                Math.sin(a - 0.45) * r * 1.55,
+                Math.cos(a) * r * 1.25,
+                Math.sin(a) * r * 1.25
+              );
+              ctx.quadraticCurveTo(
+                Math.cos(a + 0.45) * r * 1.55,
+                Math.sin(a + 0.45) * r * 1.55,
+                0,
+                0
+              );
+            }
+            break;
+          }
+          case 'dark_night_dress': {
+            // Crescent eclipse + witch hat peak
+            ctx.moveTo(0, -r * 1.55);
+            ctx.lineTo(r * 1.25, r * 0.35);
+            ctx.lineTo(r * 0.75, r * 1.3);
+            ctx.lineTo(-r * 0.75, r * 1.3);
+            ctx.lineTo(-r * 1.25, r * 0.35);
+            ctx.closePath();
+            break;
+          }
+          case 'leviathan': {
+            // Starburst idol crest
+            for (let i = 0; i < 10; i++) {
+              const a = (Math.PI * 2 * i) / 10 - Math.PI / 2;
+              const rad = i % 2 === 0 ? r * 1.45 : r * 0.85;
+              const x = Math.cos(a) * rad;
+              const y = Math.sin(a) * rad;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            break;
+          }
+          case 'leviathan_og': {
+            // Teardrop tidal droplet
+            ctx.moveTo(0, -r * 1.55);
+            ctx.bezierCurveTo(r * 1.45, -r * 0.1, r * 1.25, r * 1.35, 0, r * 1.35);
+            ctx.bezierCurveTo(-r * 1.25, r * 1.35, -r * 1.45, -r * 0.1, 0, -r * 1.55);
+            ctx.closePath();
+            break;
+          }
+          case 'liebre_lunar': {
+            // Lunar rabbit ears diamond
+            ctx.moveTo(-r * 0.55, -r * 0.55);
+            ctx.lineTo(-r * 0.9, -r * 1.65);
+            ctx.lineTo(-r * 0.12, -r * 0.95);
+            ctx.lineTo(r * 0.12, -r * 0.95);
+            ctx.lineTo(r * 0.9, -r * 1.65);
+            ctx.lineTo(r * 0.55, -r * 0.55);
+            ctx.lineTo(r * 1.25, r * 0.35);
+            ctx.lineTo(0, r * 1.35);
+            ctx.lineTo(-r * 1.25, r * 0.35);
+            ctx.closePath();
+            break;
+          }
+          case 'lilith': {
+            // Bat-wing heart sigil
+            ctx.moveTo(0, r * 1.35);
+            ctx.lineTo(-r * 1.55, -r * 0.25);
+            ctx.lineTo(-r * 0.95, -r * 1.25);
+            ctx.lineTo(0, -r * 0.55);
+            ctx.lineTo(r * 0.95, -r * 1.25);
+            ctx.lineTo(r * 1.55, -r * 0.25);
+            ctx.closePath();
+            break;
+          }
+          case 'lo': {
+            // Golden laurel octagon
+            for (let i = 0; i < 8; i++) {
+              const a = (Math.PI * 2 * i) / 8 + Math.PI / 8;
+              const x = Math.cos(a) * r * 1.3;
+              const y = Math.sin(a) * r * 1.3;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            break;
+          }
+          case 'regulus': {
+            // 4-point constellation star
+            for (let i = 0; i < 8; i++) {
+              const a = (Math.PI * 2 * i) / 8;
+              const rad = i % 2 === 0 ? r * 1.55 : r * 0.78;
+              const x = Math.cos(a) * rad;
+              const y = Math.sin(a) * rad;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            break;
+          }
+          case 'shuten_doji': {
+            // Calabaza de sake y cuernos Oni del Monte Ooe
+            ctx.moveTo(-r * 0.45, -r * 0.85);
+            ctx.lineTo(-r * 1.05, -r * 1.65);
+            ctx.lineTo(-r * 0.15, -r * 1.15);
+            ctx.quadraticCurveTo(r * 1.35, -r * 1.2, r * 1.35, -r * 0.15);
+            ctx.quadraticCurveTo(r * 1.5, r * 1.15, r * 0.35, r * 1.45);
+            ctx.lineTo(-r * 0.35, r * 1.45);
+            ctx.quadraticCurveTo(-r * 1.5, r * 1.15, -r * 1.35, -r * 0.15);
+            ctx.quadraticCurveTo(-r * 1.35, -r * 0.8, -r * 0.45, -r * 0.85);
+            ctx.closePath();
+            break;
+          }
+          case 'sucubbus_evo': {
+            // Sharp abyssal talon diamond
+            ctx.moveTo(0, -r * 1.55);
+            ctx.lineTo(r * 1.5, 0);
+            ctx.lineTo(0, r * 1.55);
+            ctx.lineTo(-r * 1.5, 0);
+            ctx.closePath();
+            break;
+          }
+          case 'taurus': {
+            // Heavy steel fortress hexagon
+            for (let i = 0; i < 6; i++) {
+              const a = (Math.PI * 2 * i) / 6;
+              const x = Math.cos(a) * r * 1.32;
+              const y = Math.sin(a) * r * 1.32;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            break;
+          }
+          case 'water_mistress': {
+            // Lotus wave emblem
+            ctx.moveTo(0, -r * 1.45);
+            ctx.quadraticCurveTo(r * 1.45, -r * 0.25, r * 0.95, r * 1.2);
+            ctx.lineTo(-r * 0.95, r * 1.2);
+            ctx.quadraticCurveTo(-r * 1.45, -r * 0.25, 0, -r * 1.45);
+            ctx.closePath();
+            break;
+          }
+          case 'monoceros': {
+            // Unicorn lance chevron
+            ctx.moveTo(0, -r * 1.7);
+            ctx.lineTo(r * 1.2, r * 0.35);
+            ctx.lineTo(r * 0.55, r * 1.35);
+            ctx.lineTo(-r * 0.55, r * 1.35);
+            ctx.lineTo(-r * 1.2, r * 0.35);
+            ctx.closePath();
+            break;
+          }
+          default: {
+            // Yamata no Orochi: Multi-blade serpent crest
+            for (let i = 0; i < 8; i++) {
+              const a = (Math.PI * 2 * i) / 8;
+              const rad = i % 2 === 0 ? r * 1.6 : r * 0.85;
+              const x = Math.cos(a) * rad;
+              const y = Math.sin(a) * rad;
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.closePath();
+            break;
+          }
+        }
+      }
+
+      function drawPlayerSpirit(p) {
+        const pulse = performance.now() * 0.003;
+        const r = p.radius;
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.globalAlpha = p.invulnTimer > 0 ? 0.65 : 0.96;
+
+        // Rotating outer non-circular aura
+        ctx.save();
+        ctx.rotate(pulse * 0.55);
+        ctx.strokeStyle = p.char.accent || '#e9d5ff';
+        ctx.lineWidth = 2;
+        traceSpiritSilhouette(p.char.id, r * 1.18);
+        ctx.stroke();
+        ctx.restore();
+
+        // Main silhouette fill & clipped portrait
+        ctx.save();
+        traceSpiritSilhouette(p.char.id, r * 1.05);
+        const grad = ctx.createLinearGradient(-r, -r, r, r);
+        grad.addColorStop(0, p.char.color);
+        grad.addColorStop(1, p.char.accent || '#a855f7');
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = '#fdf4ff';
+        ctx.stroke();
+
+        // Inner Japanese sigil / crest (no character portrait)
+        ctx.strokeStyle = 'rgba(253, 244, 255, 0.72)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.45, 0);
+        ctx.lineTo(r * 0.45, 0);
+        ctx.moveTo(0, -r * 0.45);
+        ctx.lineTo(0, r * 0.45);
+        ctx.stroke();
+
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function drawSpecialEffects() {
+        for (const fx of game.effects) {
+          const alpha = Math.max(0, fx.life / fx.maxLife);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.strokeStyle = fx.color;
+          ctx.fillStyle = fx.color;
+
+          if (fx.kind === 'ring' || fx.kind === 'spiral') {
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(fx.x, fx.y, fx.radius, 0, Math.PI * 2);
+            ctx.stroke();
+          } else if (fx.kind === 'cone' || fx.kind === 'slash' || fx.kind === 'whip') {
+            ctx.lineWidth = fx.kind === 'whip' ? 7 : 4;
+            ctx.beginPath();
+            ctx.arc(fx.x, fx.y, fx.radius, fx.angle - 0.65, fx.angle + 0.65);
+            ctx.stroke();
+          } else if (fx.kind === 'beam') {
+            ctx.lineWidth = 10;
+            ctx.beginPath();
+            ctx.moveTo(fx.x, fx.y);
+            ctx.lineTo(fx.x + Math.cos(fx.angle) * fx.len, fx.y + Math.sin(fx.angle) * fx.len);
+            ctx.stroke();
+          } else if (fx.kind === 'chain' || fx.kind === 'dash') {
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(fx.x1, fx.y1);
+            ctx.lineTo(fx.x2, fx.y2);
+            ctx.stroke();
+          } else if (fx.kind === 'star' || fx.kind === 'vortex') {
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(fx.x, fx.y, fx.radius * (1.15 - alpha * 0.4), 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+      }
+
+      function drawGame() {
+        const p = game.player;
+        if (!p) return;
+
+        ctx.save();
+        ctx.fillStyle = '#090514';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const sx = (Math.random() - 0.5) * game.shake;
+        const sy = (Math.random() - 0.5) * game.shake;
+        const camX = canvas.width / 2 - p.x + sx;
+        const camY = canvas.height / 2 - p.y + sy;
+        ctx.translate(camX, camY);
+
+        drawShrineMap(p, camX, camY);
+
+        // Gems
+        for (const g of game.gems) {
+          ctx.fillStyle = '#d8b4fe';
+          ctx.beginPath();
+          ctx.moveTo(g.x, g.y - 7);
+          ctx.lineTo(g.x + 6, g.y);
+          ctx.lineTo(g.x, g.y + 7);
+          ctx.lineTo(g.x - 6, g.y);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Orbit Talismans (Ofuda scrolls)
+        for (let i = 0; i < p.orbitCount; i++) {
+          const a = p.orbitAngle + (Math.PI * 2 * i) / p.orbitCount;
+          const ox = p.x + Math.cos(a) * 68;
+          const oy = p.y + Math.sin(a) * 68;
+          ctx.save();
+          ctx.translate(ox, oy);
+          ctx.rotate(a + Math.PI / 2);
+          ctx.fillStyle = '#fdf4ff';
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = p.char.color;
+          ctx.fillRect(-5, -10, 10, 20);
+          ctx.fillStyle = '#e11d48';
+          ctx.fillRect(-5, -3, 10, 3);
+          ctx.restore();
+        }
+
+        // Enemies with unique Japanese yokai designs
+        for (const e of game.enemies) {
+          drawYokaiEnemy(e);
+        }
+
+        // Bullets (spirit blades / orbs with trail)
+        for (const b of game.bullets) {
+          const angle = Math.atan2(b.vy, b.vx);
+          ctx.save();
+          ctx.translate(b.x, b.y);
+          ctx.rotate(angle);
+          ctx.fillStyle = b.color;
+          ctx.beginPath();
+          ctx.moveTo(11, 0);
+          ctx.lineTo(-6, -4.5);
+          ctx.lineTo(-3, 0);
+          ctx.lineTo(-6, 4.5);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Player with Japanese spirit ring, aura & portrait medallion
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        const pulse = performance.now() * 0.004;
+        ctx.strokeStyle = p.char.color;
+        ctx.globalAlpha = p.invulnTimer > 0 ? 0.55 : 0.75;
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(0, 0, p.radius + 9 + Math.sin(pulse) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // 4 cardinal shrine markers around the player ring
+        ctx.fillStyle = '#fde047';
+        for (let k = 0; k < 4; k++) {
+          const ang = pulse * 0.4 + (Math.PI * 0.5 * k);
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * (p.radius + 9), Math.sin(ang) * (p.radius + 9), 2.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Player with unique Japanese spirit silhouette per character
+        drawPlayerSpirit(p);
+        drawSpecialEffects();
+
+        // Particles
+        for (const pt of game.particles) {
+          ctx.globalAlpha = Math.max(0, pt.life * 2);
+          ctx.fillStyle = pt.color;
+          ctx.fillRect(pt.x - pt.size / 2, pt.y - pt.size / 2, pt.size, pt.size);
+        }
+        ctx.globalAlpha = 1;
+
+        // Floating Texts
+        ctx.font = 'bold 13px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        for (const ft of game.floatingTexts) {
+          ctx.globalAlpha = Math.min(1, ft.life * 1.6);
+          ctx.fillStyle = ft.color;
+          ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.restore();
+      }
+
+      // =========================================================
+      // 8. NAVIGATION & EVENT BINDINGS
+      // =========================================================
+      function showHub() {
+        game.active = false;
+        cancelAnimationFrame(game.rafId);
+        document.getElementById('gameView').classList.add('hidden');
+        document.getElementById('portalView').classList.add('hidden');
+        document.getElementById('topBar').classList.remove('hidden');
+        document.getElementById('hubView').classList.remove('hidden');
+        renderCharactersSlider();
+        updateActiveCharBar();
+        renderBestiary();
+        renderAchievements();
+      }
+
+      document.getElementById('enterDimensionBtn').addEventListener('click', () => {
+        AudioEngine.play('portal');
+        showHub();
+      });
+
+      document.getElementById('homeLogoBtn').addEventListener('click', () => {
+        game.active = false;
+        document.getElementById('hubView').classList.add('hidden');
+        document.getElementById('gameView').classList.add('hidden');
+        document.getElementById('portalView').classList.remove('hidden');
+        renderPortalParticles();
+      });
+
+      document.querySelectorAll('.hub-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.tab;
+          document.querySelectorAll('.hub-tab').forEach((b) => {
+            const active = b.dataset.tab === target;
+            b.className = active
+              ? 'hub-tab px-4 py-2.5 rounded-xl text-sm font-semibold bg-purple-600 text-white border border-purple-300/50 shadow-[0_0_16px_rgba(168,85,247,0.45)] transition'
+              : 'hub-tab px-4 py-2.5 rounded-xl text-sm font-semibold bg-purple-950/60 text-purple-200 border border-purple-400/25 hover:border-purple-300/50 transition';
+          });
+          document.querySelectorAll('.hub-section').forEach((sec) => {
+            sec.classList.toggle('hidden', sec.id !== `tab-${target}`);
+          });
+          if (target === 'achievements') renderAchievements();
+        });
+      });
+
+      document.getElementById('bonusCrystalBtn').addEventListener('click', () => {
+        state.crystals += 50;
+        saveState();
+        syncTopBar();
+        renderCharactersSlider();
+        AudioEngine.play('xp');
+        showToast('+50 Cristales violeta añadidos.');
+      });
+
+      document.getElementById('startRunBtn').addEventListener('click', startRun);
+      document.getElementById('specialBtn').addEventListener('click', triggerSpecial);
+
+      document.getElementById('pauseBtn').addEventListener('click', () => {
+        if (game.gameOver || game.levelingUp) return;
+        game.paused = true;
+        const modal = document.getElementById('runOverlayModal');
+        document.getElementById('overlayTag').textContent = 'Pausa';
+        document.getElementById('overlayTitle').textContent = 'Incursión Pausada';
+        document.getElementById('overlayDesc').textContent = 'Usa WASD o flechas para moverte. Q o Espacio activa tu habilidad especial.';
+        document.getElementById('overlayStats').innerHTML = '';
+        document.getElementById('resumeRunBtn').classList.remove('hidden');
+        modal.classList.remove('hidden');
+      });
+
+      document.getElementById('resumeRunBtn').addEventListener('click', () => {
+        game.paused = false;
+        game.lastTime = performance.now();
+        document.getElementById('runOverlayModal').classList.add('hidden');
+      });
+
+      document.getElementById('restartRunBtn').addEventListener('click', startRun);
+
+      function bankAndReturnHub() {
+        if (game.runCrystals > 0) {
+          state.crystals += game.runCrystals;
+          if (game.wave > state.maxWave) state.maxWave = game.wave;
+          saveState();
+          syncTopBar();
+          checkAchievements();
+        }
+        showHub();
+      }
+
+      document.getElementById('exitRunBtn').addEventListener('click', bankAndReturnHub);
+      document.getElementById('overlayHubBtn').addEventListener('click', bankAndReturnHub);
+
+      document.getElementById('audioToggleBtn').addEventListener('click', () => {
+        state.sfxEnabled = !state.sfxEnabled;
+        saveState();
+        syncTopBar();
+      });
+
+      document.getElementById('themeToggleBtn').addEventListener('click', () => {
+        state.darkMode = !state.darkMode;
+        saveState();
+        syncTopBar();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        game.keys[e.code] = true;
+        if (game.active && (e.code === 'KeyQ' || e.code === 'Space')) {
+          e.preventDefault();
+          triggerSpecial();
+        } else if (
+          !game.active &&
+          !document.getElementById('hubView').classList.contains('hidden') &&
+          !document.getElementById('tab-characters').classList.contains('hidden')
+        ) {
+          if (e.code === 'ArrowLeft') stepCarousel(-1);
+          if (e.code === 'ArrowRight') stepCarousel(1);
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        game.keys[e.code] = false;
+      });
+
+      window.addEventListener('resize', () => {
+        if (game.active) resizeGameCanvas();
+      });
+
+      // Touch Joystick
+      const touchPad = document.getElementById('touchPad');
+      const touchKnob = document.getElementById('touchKnob');
+      let touchOrigin = null;
+
+      touchPad.addEventListener('touchstart', (e) => {
+        const t = e.touches[0];
+        const rect = touchPad.getBoundingClientRect();
+        touchOrigin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        updateTouch(t.clientX, t.clientY);
+      }, { passive: true });
+
+      touchPad.addEventListener('touchmove', (e) => {
+        if (!touchOrigin) return;
+        const t = e.touches[0];
+        updateTouch(t.clientX, t.clientY);
+      }, { passive: true });
+
+      function resetTouch() {
+        touchOrigin = null;
+        game.touchVec = { x: 0, y: 0 };
+        touchKnob.style.transform = 'translate(0px, 0px)';
+      }
+      touchPad.addEventListener('touchend', resetTouch);
+      touchPad.addEventListener('touchcancel', resetTouch);
+
+      function updateTouch(cx, cy) {
+        const maxR = 34;
+        let dx = cx - touchOrigin.x;
+        let dy = cy - touchOrigin.y;
+        const d = Math.hypot(dx, dy) || 1;
+        if (d > maxR) {
+          dx = (dx / d) * maxR;
+          dy = (dy / d) * maxR;
+        }
+        touchKnob.style.transform = `translate(${dx}px, ${dy}px)`;
+        game.touchVec = { x: dx / maxR, y: dy / maxR };
+      }
+
+      // Initialize
+      syncTopBar();
+      init3DCrystal();
+      renderPortalParticles();
+    })();
+  </script>
+</body>
+</html>
